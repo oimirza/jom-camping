@@ -43,7 +43,7 @@ function scene(tents,id){
 
 /* ---------- state ---------- */
 let db=null,auth=null,me=null /* {uid,name,photo} from Google */,profile=null,profileChecked=false,ready=false;
-let myTrips=new Map();      // code -> {ts}
+let myTrips=new Map(),tripsReady=false;      // code -> {ts}
 let code=null,trip=null,items=new Map(),meals=new Map(),campers=new Map(),exps=new Map(),bag=new Map(),msgs=new Map(),camperId=null;
 let tab='Barang',seg='kongsi',filter='all',day=1,unsubs=[],userUnsubs=[],chatUnsub=null,pendingShare=false;
 let cSel=new Set(),cExtra=[],cInit=false;
@@ -163,7 +163,7 @@ $('nameForm').addEventListener('submit',e=>{e.preventDefault();if(!guard())retur
 
 /* ---------- account & profile doc ---------- */
 async function onUser(u){
-  userUnsubs.forEach(f=>{try{f()}catch(e){}});userUnsubs=[];myTrips=new Map();profile=null;profileChecked=false;tripCache.clear();
+  userUnsubs.forEach(f=>{try{f()}catch(e){}});userUnsubs=[];myTrips=new Map();tripsReady=false;profile=null;profileChecked=false;tripCache.clear();
   me=u;
   if(!u){ready=true;route();return}
   try{const s=await db.doc('profiles/'+u.uid).get();profile=s.exists?s.data():null;profileChecked=true;
@@ -174,7 +174,7 @@ async function onUser(u){
     if(s.exists){profile=s.data();profileChecked=true}else if(!s.metadata?.fromCache){profile=null;profileChecked=true}
     drawMe();if(!$('pName').hidden&&!needsName())route()},()=>{}));
   userUnsubs.push(db.collection(`profiles/${u.uid}/trips`).onSnapshot(s=>{
-    myTrips=new Map(s.docs.map(d=>[d.id,d.data()]));if(!$('pHome').hidden)renderHome();schedulePub()},()=>{}));
+    myTrips=new Map(s.docs.map(d=>[d.id,d.data()]));const first=!tripsReady;tripsReady=true;if(!$('pHome').hidden)renderHome();schedulePub(first?0:4000)},()=>{}));
   ready=true;route();
 }
 const myName=()=>(profile?.name||me?.name||'Camper').slice(0,NAME_MAX);
@@ -253,17 +253,20 @@ async function computeMine(){
   return {stats:st,trips:trips.slice(0,60),earned:BADGES.filter(b=>st[b.k]>=b.n).map(b=>b.id)};
 }
 let pubBusy=null,pubTimer;
+// Only once my trip list has loaded, or an empty list would wipe my stats.
 function syncPub(){
+  if(!tripsReady)return Promise.resolve(null);
   if(pubBusy)return pubBusy;
   pubBusy=(async()=>{try{const pub=await computeMine();
     if(profile?.named&&JSON.stringify(pub)!==JSON.stringify(profile.pub||null)){profile={...profile,pub};put('profiles/'+me.uid,profile)}
+    if(me&&prUid===me.uid&&!$('pProfile').hidden)renderProfile(true,profile,pub);
     return pub}catch(e){return null}finally{pubBusy=null}})();
   return pubBusy}
-function schedulePub(){clearTimeout(pubTimer);pubTimer=setTimeout(()=>{if(me&&profile?.named)syncPub()},4000)}
+function schedulePub(ms=4000){clearTimeout(pubTimer);pubTimer=setTimeout(()=>{if(me&&profile?.named)syncPub()},ms)}
 
 async function openProfile(u){
   prUid=u;const seq=++prSeq,own=u===me.uid;show('pProfile');
-  if(own){renderProfile(true,profile,null);const pub=await syncPub();if(seq===prSeq&&!$('pProfile').hidden)renderProfile(true,profile,pub);return}
+  if(own){renderProfile(true,profile,null);syncPub();return}
   $('prHero').innerHTML=scene([],'pr')+`<div class="in"><div class="top"><button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button></div></div>`;
   $('prBody').innerHTML=`<div class="load">${esc(t('pr.loading'))}</div>`;
   try{const s=await db.doc('profiles/'+u).get();if(seq!==prSeq)return;
@@ -281,14 +284,12 @@ function renderProfile(own,p,fresh){
       ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
   let h=`<div class="stats">${num(st.camped,t('pr.camped'))}${num(st.nights,t('pr.nights'))}${num(own?st.upcoming:st.led,own?t('pr.upcoming'):t('pr.led'))}</div>`;
-  // achievements
-  if(own){
-    h+=`<div class="sect"><h2>${esc(t('pr.badges'))}</h2><div class="mut sm" style="margin:4px 0 10px">${esc(t('pr.badgesSub'))}</div><div class="badges">${BADGES.map(b=>{const got=earned.has(b.id),on=shown.includes(b.id),v=Math.min(st[b.k]||0,b.n);
-      return `<div class="bdg ${got?'got':''}"><span class="bi">${b.icon}</span><b>${esc(t('b.'+b.id))}</b><span class="mut sm">${esc(t('bd.'+b.id,{n:b.n}))}</span>
-        ${got?`<button type="button" class="mini ${on?'on':''}" data-showb="${b.id}">${esc(t(on?'pr.shown':'pr.show'))}</button>`:`<i><u style="width:${Math.round(v/b.n*100)}%"></u></i><span class="mut sm">${esc(t('pr.locked',{a:v,b:b.n}))}</span>`}</div>`}).join('')}</div></div>`;
-  }else{
-    h+=`<div class="sect"><h2>${esc(t('pr.badges'))}</h2>${shown.length?`<div class="badges" style="margin-top:10px">${shown.map(x=>{const b=badge(x);return `<div class="bdg got"><span class="bi">${b.icon}</span><b>${esc(t('b.'+x))}</b><span class="mut sm">${esc(t('bd.'+x,{n:b.n}))}</span></div>`}).join('')}</div>`:`<div class="card empty" style="margin-top:10px">${esc(t('pr.noBadgesShown'))}</div>`}</div>`;
-  }
+  // achievements: a row of small icons; tap one for its name, rule and progress
+  const list=own?BADGES:shown.map(badge);prStats=st;prEarned=earned;prOwn=own;
+  h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.badges'))}</h2>${own?`<span class="mut sm">${earned.size}/${BADGES.length}</span>`:''}</div>
+    ${list.length?`<div class="bicons">${list.map(b=>{const got=earned.has(b.id),on=shown.includes(b.id);
+      return `<button type="button" class="bic${got?' got':''}${own&&on?' on':''}" data-bdg="${b.id}" title="${esc(t('b.'+b.id))}" aria-label="${esc(t('b.'+b.id))}">${b.icon}</button>`}).join('')}</div>`
+      :`<div class="mut sm" style="margin-top:6px">${esc(t('pr.noBadgesShown'))}</div>`}</div>`;
   // trips
   h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
   if(own){const codes=[...myTrips.keys()].sort((a,b)=>(tripCache.get(b)?.start||'').localeCompare(tripCache.get(a)?.start||''));
@@ -304,11 +305,17 @@ function renderProfile(own,p,fresh){
   $('prBody').innerHTML=h;drawLangs();
   if(own){Promise.all([...myTrips.keys()].filter(c=>!tripCache.has(c)).map(loadTrip)).then(r=>{if(r.some(Boolean)&&prUid===me.uid&&!$('pProfile').hidden)renderProfile(true,profile,fresh)})}
 }
+let prStats={},prEarned=new Set(),prOwn=false;
+function badgeSheet(id){const b=badge(id);if(!b)return;const got=prEarned.has(id),on=(profile?.show||[]).includes(id),v=Math.min(prStats[b.k]||0,b.n);
+  openSheet(`<div class="bsheet"><span class="bic big${got?' got':''}">${b.icon}</span><h2>${esc(t('b.'+id))}</h2><div class="mut">${esc(t('bd.'+id,{n:b.n}))}</div>
+    ${prOwn&&!got?`<div class="bprog"><i><u style="width:${Math.round(v/b.n*100)}%"></u></i><span class="mut sm">${esc(t('pr.locked',{a:v,b:b.n}))}</span></div>`:''}
+    ${prOwn&&got?`<button type="button" class="btn ${on?'':'pri'}" id="sShowB">${esc(t(on?'pr.shown':'pr.show'))}</button>`:''}</div>${closeFoot()}`,null);
+  const sb=$('sShowB');if(sb)sb.onclick=()=>{if(!guard())return;const cur=(profile?.show||[]).filter(x=>x!==id);if(!on)cur.push(id);
+    profile={...profile,show:cur};put('profiles/'+me.uid,profile);$('sheet').close();renderProfile(true,profile,null)};
+}
 $('pProfile').addEventListener('click',async e=>{
   if(e.target.closest('#prBack')){if(history.length>1)history.back();else location.hash='';return}
-  const b=e.target.closest('[data-showb]');
-  if(b){if(!guard())return;const id=b.dataset.showb,cur=(profile?.show||[]).filter(x=>x!==id);if(!(profile?.show||[]).includes(id))cur.push(id);
-    profile={...profile,show:cur};put('profiles/'+me.uid,profile);renderProfile(true,profile,null);return}
+  const bi=e.target.closest('[data-bdg]');if(bi){badgeSheet(bi.dataset.bdg);return}
   if(e.target.closest('#prOut')){try{await auth.signOut()}catch(_){flash(t('pr.signOutFail'))}}
 });
 $('pProfile').addEventListener('submit',e=>{if(e.target.id!=='prForm')return;e.preventDefault();if(!guard())return;
