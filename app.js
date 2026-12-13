@@ -51,7 +51,7 @@ let cSel=new Set(),cExtra=[],cInit=false;
 const sortBy=(m,f)=>[...m.values()].sort(f);
 const byTs=(a,b)=>(a.ts||0)-(b.ts||0);
 const cName=id=>campers.get(id)?.name||'?';
-const safeImg=u=>/^https:\/\//.test(u||'')?u:'';
+const safeImg=u=>/^https:\/\//.test(u||'')||/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(u||'')?u:'';
 const avatar=(name,color,photo,size)=>{const p=safeImg(photo),cls='av'+(size===1?' lg':size===2?' xl':'');
   return p?`<img class="${cls}" src="${esc(p)}" alt="" referrerpolicy="no-referrer" loading="lazy">`
     :`<span class="${cls}" style="--c:${esc(color||'#888')}">${esc((String(name||'?')[0]||'?').toUpperCase())}</span>`};
@@ -100,7 +100,7 @@ function relabel(){
   else if(!$('pName').hidden)drawNamePreview();
   else if(!$('pHome').hidden)renderHome();
   else if(!$('pCreate').hidden)openCreate();
-  else if(!$('pProfile').hidden)openProfile(prUid);
+  else if(!$('pProfile').hidden){openProfile(prUid);if($('sheet').open&&setState){setState.name=sv('sMyName')||setState.name;settingsSheet(true)}}
   else if(trip)renderAll();
 }
 
@@ -158,7 +158,7 @@ function drawNamePreview(){const n=$('nmInput').value.trim()||'?';$('nmAv').inne
 $('nmInput').addEventListener('input',drawNamePreview);$('nmPhoto').addEventListener('change',drawNamePreview);
 $('nameForm').addEventListener('submit',e=>{e.preventDefault();if(!guard())return;
   const n=$('nmInput').value.trim().slice(0,NAME_MAX);if(!n){$('nmInput').focus();return}
-  updateMe({name:n,usePhoto:$('nmPhoto').checked&&!!safeImg(me.photo),named:true},true);
+  updateMe({name:n,photoMode:$('nmPhoto').checked&&safeImg(me.photo)?'google':'none',named:true},true);
   $('nmInput').value='';flash(t('name.welcome',{name:n}));route()});
 
 /* ---------- account & profile doc ---------- */
@@ -168,7 +168,7 @@ async function onUser(u){
   if(!u){ready=true;route();return}
   try{const s=await db.doc('profiles/'+u.uid).get();profile=s.exists?s.data():null;profileChecked=true;
     // keep the Google photo fresh, unless the person chose not to show it
-    if(profile?.named&&profile.usePhoto!==false&&u.photo&&profile.photo!==u.photo){profile={...profile,photo:u.photo};put('profiles/'+u.uid,profile)}
+    if(profile?.named&&photoMode(profile)==='google'&&u.photo&&profile.photo!==u.photo){profile={...profile,photo:u.photo};put('profiles/'+u.uid,profile)}
   }catch(e){}
   userUnsubs.push(db.doc('profiles/'+u.uid).onSnapshot(s=>{
     if(s.exists){profile=s.data();profileChecked=true}else if(!s.metadata?.fromCache){profile=null;profileChecked=true}
@@ -178,13 +178,15 @@ async function onUser(u){
   ready=true;route();
 }
 const myName=()=>(profile?.name||me?.name||'Camper').slice(0,NAME_MAX);
-const myPhoto=()=>profile?.usePhoto===false?'':(profile?.photo||me?.photo||'');
+// Profile picture: 'google' (Google photo), 'custom' (uploaded, kept small on the profile) or 'none' (initial letter).
+const photoMode=p=>p?.photoMode||(p?.usePhoto===false?'none':'google');
+const myPhoto=()=>profile?.photo||'';
 function drawMe(){$('meBtn').innerHTML=me?avatar(myName(),COLORS[0],myPhoto(),1):''}
 $('meBtn').addEventListener('click',()=>{location.hash='me'});
 // Change my name / photo everywhere: profile + my camper entry in each trip I am in.
 function updateMe(patch,quiet){
-  const usePhoto='usePhoto' in patch?patch.usePhoto:profile?.usePhoto!==false;
-  profile={...(profile||{}),...patch,usePhoto,photo:usePhoto?(me.photo||''):'',ts:profile?.ts||Date.now()};
+  const p={...(profile||{}),...patch},mode=photoMode(p);
+  profile={...p,photoMode:mode,usePhoto:mode!=='none',pic:mode==='custom'?(p.pic||''):'',photo:mode==='custom'?(p.pic||''):mode==='google'?(me.photo||''):'',ts:profile?.ts||Date.now()};
   profileChecked=true;put('profiles/'+me.uid,profile);drawMe();
   const n=myName(),ph=myPhoto();
   for(const c of myTrips.keys()){
@@ -276,10 +278,10 @@ async function openProfile(u){
 }
 function renderProfile(own,p,fresh){
   const pub=fresh||p?.pub||{},st=pub.stats||{},earned=new Set(pub.earned||[]),shown=(p?.show||[]).filter(x=>earned.has(x)&&badge(x));
-  const name=own?myName():p?.name||'?',photo=own?myPhoto():(p?.usePhoto===false?'':p?.photo);
+  const name=own?myName():p?.name||'?',photo=own?myPhoto():p?.photo;
   const trips=pub.trips||[],tents=trips.slice(0,9).map((x,i)=>COLORS[i%COLORS.length]);
   $('prHero').innerHTML=scene(tents.length?tents:[COLORS[0]],'pr')+`<div class="in">
-    <div class="top">${own?'<span></span>':`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}</div>
+    <div class="top">${own?`<span></span><button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}</div>
     <div class="who">${avatar(name,COLORS[0],photo,2)}<div class="grow"><h1 class="wrapname">${esc(name)}</h1>
       ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
@@ -296,12 +298,6 @@ function renderProfile(own,p,fresh){
     h+=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,tripCache.get(c))).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`}
   else h+=trips.map((x,i)=>tripCard('p'+i,{name:x.n,place:x.p,start:x.s,end:x.e,tents:Array.from({length:Math.min(x.k||1,9)},(_,k)=>COLORS[k%COLORS.length])},true)).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`;
   h+='</div></div>';
-  if(own){h+=`<div class="sect"><h2 style="margin-bottom:10px">${esc(t('pr.settings'))}</h2><form class="card setcard" id="prForm" autocomplete="off">
-    <label>${esc(t('name.label'))}<input id="prName" maxlength="${NAME_MAX}" value="${esc(myName())}" required></label>
-    <div class="mut sm">${esc(t('pr.nameHint'))}</div>
-    ${safeImg(me.photo)?`<label class="check"><input type="checkbox" id="prPhoto" ${profile?.usePhoto!==false?'checked':''}> ${esc(t('name.photo'))}</label>`:''}
-    <div><div class="lbl">${esc(t('lang.label'))}</div><div class="langslot"></div></div>
-    <div class="foot"><button type="button" class="btn del" id="prOut">${esc(t('pr.signOut'))}</button><button class="btn pri" type="submit">${esc(t('sheet.save'))}</button></div></form></div>`}
   $('prBody').innerHTML=h;drawLangs();
   if(own){Promise.all([...myTrips.keys()].filter(c=>!tripCache.has(c)).map(loadTrip)).then(r=>{if(r.some(Boolean)&&prUid===me.uid&&!$('pProfile').hidden)renderProfile(true,profile,fresh)})}
 }
@@ -316,11 +312,41 @@ function badgeSheet(id){const b=badge(id);if(!b)return;const got=prEarned.has(id
 $('pProfile').addEventListener('click',async e=>{
   if(e.target.closest('#prBack')){if(history.length>1)history.back();else location.hash='';return}
   const bi=e.target.closest('[data-bdg]');if(bi){badgeSheet(bi.dataset.bdg);return}
-  if(e.target.closest('#prOut')){try{await auth.signOut()}catch(_){flash(t('pr.signOutFail'))}}
+  if(e.target.closest('#prSet'))settingsSheet();
 });
-$('pProfile').addEventListener('submit',e=>{if(e.target.id!=='prForm')return;e.preventDefault();if(!guard())return;
-  const n=$('prName').value.trim().slice(0,NAME_MAX);if(!n)return;const ph=$('prPhoto');
-  updateMe({name:n,...(ph?{usePhoto:ph.checked}:{})});renderProfile(true,profile,null)});
+
+/* settings pop-up: picture, name, language, sign out */
+let setState=null;
+async function shrinkPic(file){ // centre-crop to a small square JPEG (~10 KB) so it fits on the profile doc
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    const S=192,c=document.createElement('canvas'),k=Math.min(img.naturalWidth,img.naturalHeight);c.width=c.height=S;
+    c.getContext('2d').drawImage(img,(img.naturalWidth-k)/2,(img.naturalHeight-k)/2,k,k,0,0,S,S);return c.toDataURL('image/jpeg',0.82)}
+  finally{URL.revokeObjectURL(url)}}
+function settingsSheet(keep){
+  if(!keep)setState={mode:photoMode(profile),pic:profile?.pic||'',name:myName()};
+  const st=setState,hasG=!!safeImg(me.photo),pic=st.mode==='custom'?st.pic:st.mode==='google'?me.photo:'';
+  const opt=(m,l)=>`<button type="button" class="chip" data-pm="${m}" aria-pressed="${st.mode===m}">${esc(l)}</button>`;
+  openSheet(`<h2>${esc(t('pr.settings'))}</h2>
+   <div class="setpic"><div id="sAv">${avatar(st.name,COLORS[0],pic,2)}</div>
+     <div><div class="lbl">${esc(t('set.photo'))}</div><div class="chips">${opt('custom','📷 '+t('set.upload'))}${hasG?opt('google',t('set.google')):''}${opt('none',t('set.none'))}</div></div>
+     <input type="file" id="sFile" accept="image/*" hidden></div>
+   <label>${esc(t('name.label'))}<input id="sMyName" maxlength="${NAME_MAX}" value="${esc(st.name)}" required></label>
+   <div class="mut sm" style="margin-top:-8px">${esc(t('pr.nameHint'))}</div>
+   <div><div class="lbl">${esc(t('lang.label'))}</div><div class="langslot"></div></div>
+   <div class="foot"><button type="button" class="btn del" id="sOut">${esc(t('pr.signOut'))}</button><div class="row"><button type="button" class="btn" data-close>${esc(t('sheet.cancel'))}</button><button class="btn pri" type="submit">${esc(t('sheet.save'))}</button></div></div>`,
+   ()=>{if(!guard())return false;const n=sv('sMyName').slice(0,NAME_MAX);if(!n)return false;
+     if(st.mode==='custom'&&!st.pic){flash(t('set.bad'));return false}
+     updateMe({name:n,photoMode:st.mode,pic:st.mode==='custom'?st.pic:''});setState=null;renderProfile(true,profile,null)});
+  drawLangs();
+  const redraw=()=>{st.name=sv('sMyName')||st.name;settingsSheet(true)};
+  $('sMyName').oninput=()=>{st.name=$('sMyName').value};
+  $('sheetForm').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{
+    if(b.dataset.pm==='custom'){$('sFile').click();return}st.mode=b.dataset.pm;redraw()});
+  $('sFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
+    try{st.pic=await shrinkPic(f);st.mode='custom';redraw()}catch(_){flash(t('set.bad'))}};
+  $('sOut').onclick=async()=>{$('sheet').close();setState=null;try{await auth.signOut()}catch(_){flash(t('pr.signOutFail'))}};
+}
 
 /* ---------- create ---------- */
 function openCreate(){
@@ -665,6 +691,7 @@ $('chatList').addEventListener('click',e=>{const b=e.target.closest('[data-msg]'
 let sheetSubmit=null;
 function openSheet(html,onSubmit){$('sheetForm').innerHTML='<div class="grab"></div>'+html;sheetSubmit=onSubmit;if(!$('sheet').open)$('sheet').showModal()}
 $('sheetForm').addEventListener('submit',async e=>{e.preventDefault();if(!sheetSubmit){$('sheet').close();return}const ok=await sheetSubmit(e);if(ok!==false)$('sheet').close()});
+$('sheet').addEventListener('close',()=>{setState=null});
 $('sheet').addEventListener('click',e=>{if(e.target===$('sheet')||e.target.closest('[data-close]')){$('sheet').close();return}
   const x=e.target.closest('[data-tog]');if(x){if(x.hasAttribute('data-single'))x.parentElement.querySelectorAll('[data-tog]').forEach(y=>y!==x&&y.setAttribute('aria-pressed','false'));x.setAttribute('aria-pressed',x.getAttribute('aria-pressed')!=='true')}});
 const picked=box=>[...$('sheetForm').querySelectorAll(`#${box} [data-tog][aria-pressed=true]`)].map(b=>b.dataset.tog);

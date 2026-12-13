@@ -272,3 +272,6 @@ body.chatting .toast{bottom:calc(160px + env(safe-area-inset-bottom))}
 .bprog{display:grid;gap:4px;width:100%;max-width:260px}
 .bprog i{display:block;height:6px;border-radius:4px;background:var(--soft);overflow:hidden}
 .bprog i u{display:block;height:100%;background:var(--t2)}
+/* settings pop-up */
+.setpic{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.sh .langsw{justify-content:flex-start}
