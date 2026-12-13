@@ -1,11 +1,13 @@
 # Jom Camping — nota untuk Claude
 
-- Balas pengguna dalam Bahasa Melayu (santai). Teks dalam app juga Bahasa Melayu.
+- Balas pengguna dalam Bahasa Melayu (santai).
+- App dalam English (default) dan Bahasa Melayu. Semua teks UI dalam `i18n.js` (`t('key')`, kedua-dua bahasa wajib). Teks yang orang taip (nama trip, barang, menu, chat) tak diterjemah. Kategori & waktu makan disimpan sebagai kunci (`common`, `dinner`…), cuma label ditukar.
 - App statik (PWA) tanpa build step, di-host di GitHub Pages: https://oimirza.github.io/jom-camping/ (branch `main`, root).
 - Data & login: Firebase projek `jom-camping` (Firestore + login Google wajib). Config dalam `config.js`, peraturan dalam `firestore.rules` (perlu ditampal & Publish manual dalam Firebase console bila berubah).
 
 ## Fail
-- `app.js` — semua logik: login, trip saya, buat/join trip (`#trip-XXXXXX`, `#baru`), tab Barang / Menu / Campers, belanja, QR, bottom sheets.
+- `app.js` — semua logik: login, pilih nama (sekali lepas sign up), trip saya, profile (`#me`, `#u-UID`) + pencapaian, buat/join trip (`#trip-XXXXXX`, `#new`), tab Barang / Menu / Campers / Chat, belanja, QR, bottom sheets.
+- `i18n.js` — teks UI English + Melayu, senarai barang asas & cadangan beg ikut bahasa.
 - `db.js` — lapisan data. Firestore bila `config.js` ada `apiKey`; kalau kosong, mod demo (localStorage + login olok-olok "Demo N").
 - `index.html`, `styles.css` — paparan. `sw.js` — service worker. `qrcode.js` — penjana QR (vendored).
 
@@ -13,7 +15,9 @@
 - `trips/{code}` {name, place, start, end, days, owner(uid), ts}
 - `trips/{code}/campers/{id}` — id = uid untuk camper berakaun; `uid:''` untuk camper "nama sahaja"
 - `trips/{code}/items|meals|expenses/{id}`
-- `profiles/{uid}` {name, photo, ts} dan `profiles/{uid}/trips/{code}` (semua trip seseorang)
+- `profiles/{uid}` {name, photo, usePhoto, named, show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.
+- `profiles/{uid}/trips/{code}` — senarai kod trip seseorang, private (cuma tuannya baca)
+- `trips/{code}/messages/{id}` {uid, name, text, ts} — group chat, cuma ahli trip
 - `users/{uid}/bags/{code}/items/{id}` — "Beg saya", private
 
 ## Peraturan edit

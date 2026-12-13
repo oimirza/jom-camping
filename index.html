@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="ms">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Jom Camping</title>
-<meta name="description" content="Plan trip camping dengan geng: siapa bawa barang apa, menu ikut hari, bahan, dan kongsi belanja. Join guna link, kod atau QR.">
+<meta name="description" content="Plan camping trips with your crew: who brings which gear, meals by day, ingredients, cost splitting and group chat. Join with a link, code or QR.">
 <meta name="theme-color" content="#1f5641">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Jom Camping">
 <meta property="og:title" content="Jom Camping">
-<meta property="og:description" content="Siapa bawa apa, makan apa, siapa hutang siapa. Plan trip camping dengan geng.">
+<meta property="og:description" content="Who brings what, what to eat, who owes who. Plan camping trips with your crew.">
 <meta property="og:image" content="icons/icon-512.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/favicon-32.png" sizes="32x32">
@@ -26,60 +26,83 @@
 
 <section id="pLogin" hidden>
   <div class="hhero lhero" id="loginHero">
-    <div class="ttl"><h1>Jom Camping</h1><p>Plan trip dengan geng: siapa bawa apa, makan apa, dan siapa hutang siapa.</p></div>
+    <div class="ttl"><h1>Jom Camping</h1><p data-t="app.tagline"></p></div>
   </div>
   <div class="wrap hbody">
     <div class="card" style="padding:20px;display:grid;gap:14px">
-      <h2 id="loginTitle">Log masuk untuk mula</h2>
-      <div class="mut" id="loginSub">Guna akaun Google. Trip, nama dan gambar awak ikut akaun, jadi boleh buka di telefon dan komputer.</div>
-      <button class="btn block gbtn" type="button" id="loginBtn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Log masuk dengan Google</button>
+      <h2 id="loginTitle"></h2>
+      <div class="mut" id="loginSub"></div>
+      <button class="btn block gbtn" type="button" id="loginBtn"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-t="login.btn"></span></button>
       <div class="sm" id="loginMsg" style="color:var(--warn)"></div>
-      <div class="mut sm">Kami cuma guna nama dan gambar profile Google awak dalam app ni.</div>
+      <div class="mut sm" data-t="login.note"></div>
+      <div class="langslot"></div>
     </div>
+  </div>
+</section>
+
+<section id="pName" hidden>
+  <div class="hhero lhero" id="nameHero">
+    <div class="ttl"><h1>Jom Camping</h1></div>
+  </div>
+  <div class="wrap hbody">
+    <form class="card namecard" id="nameForm" autocomplete="off">
+      <div id="nmAv" class="nmav"></div>
+      <h2 data-t="name.title"></h2>
+      <div class="mut sm" data-t="name.sub"></div>
+      <label><span data-t="name.label"></span><input id="nmInput" maxlength="24" required data-tp="name.ph"></label>
+      <label class="check" id="nmPhotoRow"><input type="checkbox" id="nmPhoto" checked> <span data-t="name.photo"></span></label>
+      <div class="langslot"></div>
+      <button class="btn pri block" type="submit" data-t="name.go"></button>
+    </form>
   </div>
 </section>
 
 <section id="pHome" hidden>
   <div class="hhero" id="homeHero">
-    <button class="me-btn" type="button" id="meBtn" aria-label="Akaun saya"></button>
-    <div class="ttl"><h1>Jom Camping</h1><p>Plan trip dengan geng: siapa bawa apa, makan apa, dan siapa hutang siapa.</p></div>
+    <button class="me-btn" type="button" id="meBtn" data-ta="nav.me"></button>
+    <div class="ttl"><h1>Jom Camping</h1><p data-t="app.tagline"></p></div>
   </div>
   <div class="wrap hbody">
     <div class="acts2">
-      <button class="btn pri" id="goCreate" type="button">+ Buat trip</button>
-      <button class="btn dark" id="goJoin" type="button">Join trip</button>
+      <button class="btn pri" id="goCreate" type="button" data-t="home.create"></button>
+      <button class="btn dark" id="goJoin" type="button" data-t="home.join"></button>
     </div>
     <div class="ro" id="demoBar" hidden></div>
-    <div class="card install" id="installBox" hidden><div class="grow"><b>Pasang Jom Camping</b><div class="mut sm">Buka terus dari skrin utama, macam app biasa. Jalan walaupun tiada line di tapak camping.</div></div><button class="btn pri" type="button" id="installBtn">Pasang</button><button class="x" type="button" id="installX" aria-label="Tutup">×</button></div>
+    <div class="card install" id="installBox" hidden><div class="grow"><b data-t="home.install"></b><div class="mut sm" data-t="home.installSub"></div></div><button class="btn pri" type="button" id="installBtn" data-t="home.installBtn"></button><button class="x" type="button" id="installX" aria-label="×">×</button></div>
     <form class="card joinbox" id="joinForm" hidden autocomplete="off">
-      <h3>Join dengan kod atau link</h3>
-      <div class="mut sm">Minta kod 6 huruf atau link daripada kawan, atau scan QR mereka guna kamera telefon.</div>
-      <div class="row"><input id="joinCode" class="grow" placeholder="cth. K7M2QX" maxlength="200" aria-label="Kod trip atau link"><button class="btn pri" type="submit">Join</button></div>
+      <h3 data-t="home.joinTitle"></h3>
+      <div class="mut sm" data-t="home.joinSub"></div>
+      <div class="row"><input id="joinCode" class="grow" data-tp="home.joinPh" maxlength="200" data-ta="home.joinTitle"><button class="btn pri" type="submit" data-t="home.join"></button></div>
       <div class="sm" id="joinMsg" style="color:var(--warn)"></div>
     </form>
-    <div class="row" style="justify-content:space-between;margin-top:8px"><h2>Trip saya</h2><span class="mut sm" id="tripCount"></span></div>
-    <div class="trips" id="tripList"><div class="load">Memuatkan…</div></div>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><h2 data-t="home.myTrips"></h2><span class="mut sm" id="tripCount"></span></div>
+    <div class="trips" id="tripList"><div class="load" data-t="login.loading"></div></div>
   </div>
+</section>
+
+<section id="pProfile" hidden>
+  <div class="thead phead" id="prHero"></div>
+  <div class="wrap pbody" id="prBody"></div>
 </section>
 
 <section id="pCreate" hidden>
   <div class="wrap">
-    <div class="pagehead"><button class="back" type="button" data-home aria-label="Kembali">←</button><h2>Trip baru</h2></div>
+    <div class="pagehead"><button class="back" type="button" data-home data-ta="trip.back">←</button><h2 data-t="create.title"></h2></div>
     <form class="form" id="createForm" autocomplete="off">
       <div class="card" style="overflow:hidden;height:120px" id="cPreview"></div>
-      <label>Nama trip<input id="cName" required maxlength="50" placeholder="cth. Camping Sungai Lembing"></label>
-      <label>Lokasi<input id="cPlace" maxlength="60" placeholder="cth. Hulu Langat"></label>
+      <label><span data-t="create.name"></span><input id="cName" required maxlength="50" data-tp="create.namePh"></label>
+      <label><span data-t="create.place"></span><input id="cPlace" maxlength="60" data-tp="create.placePh"></label>
       <div class="g2">
-        <label>Tarikh pergi<input id="cStart" type="date"></label>
-        <label>Tarikh balik<input id="cEnd" type="date"></label>
+        <label><span data-t="create.start"></span><input id="cStart" type="date"></label>
+        <label><span data-t="create.end"></span><input id="cEnd" type="date"></label>
       </div>
       <div class="card starter">
-        <div class="row" style="justify-content:space-between"><h2 style="font-size:17px">Barang asas</h2><span class="mut sm" id="cCount"></span></div>
-        <div class="mut sm">Kami dah letak barang yang biasa dibawa. Tekan untuk buang, atau tambah barang lain. Boleh ubah lagi lepas trip dibuat.</div>
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:17px" data-t="create.starter"></h2><span class="mut sm" id="cCount"></span></div>
+        <div class="mut sm" data-t="create.starterSub"></div>
         <div id="cStarter"></div>
-        <div class="row"><input id="cExtra" class="grow" placeholder="Tambah barang lain" maxlength="60" aria-label="Tambah barang lain"><button class="btn" type="button" id="cExtraAdd">Tambah</button></div>
+        <div class="row"><input id="cExtra" class="grow" data-tp="create.extraPh" maxlength="60" data-ta="create.extraPh"><button class="btn" type="button" id="cExtraAdd" data-t="create.add"></button></div>
       </div>
-      <div class="stick"><button class="btn pri" type="submit" id="cSubmit">Buat trip &amp; dapatkan link</button></div>
+      <div class="stick"><button class="btn pri" type="submit" id="cSubmit" data-t="create.submit"></button></div>
     </form>
   </div>
 </section>
@@ -94,24 +117,24 @@
   <div class="wrap"><div class="stats" id="tStats"></div></div>
   <div class="wrap tabs">
     <div id="tabBarang">
-      <div class="seg"><button type="button" data-seg="kongsi" aria-pressed="true">Barang kongsi</button><button type="button" data-seg="beg" aria-pressed="false">Beg saya</button></div>
+      <div class="seg"><button type="button" data-seg="kongsi" aria-pressed="true" data-t="gear.shared"></button><button type="button" data-seg="beg" aria-pressed="false" data-t="gear.bag"></button></div>
       <div id="segKongsi">
         <form class="add" id="addItem" autocomplete="off">
-          <input id="aiName" placeholder="Tambah barang kongsi…" maxlength="60" aria-label="Nama barang" required>
-          <button class="btn pri" type="submit">Tambah</button>
-          <select id="aiCat" class="cat" aria-label="Kategori"></select>
+          <input id="aiName" data-tp="gear.addPh" maxlength="60" data-ta="gear.item" required>
+          <button class="btn pri" type="submit" data-t="gear.add"></button>
+          <select id="aiCat" class="cat" data-ta="gear.category"></select>
         </form>
         <div class="chips" id="itemFilters"></div>
         <div id="itemList"></div>
       </div>
       <div id="segBeg" hidden>
-        <div class="mut sm" style="margin:-2px 4px 10px">Senarai peribadi untuk beg awak sendiri. Orang lain tak nampak.</div>
+        <div class="mut sm" style="margin:-2px 4px 10px" data-t="bag.sub"></div>
         <form class="add" id="addBag" autocomplete="off">
-          <input id="abName" placeholder="Tambah ke beg saya…" maxlength="60" aria-label="Barang peribadi" required>
-          <button class="btn pri" type="submit">Tambah</button>
+          <input id="abName" data-tp="bag.addPh" maxlength="60" data-ta="bag.item" required>
+          <button class="btn pri" type="submit" data-t="gear.add"></button>
         </form>
         <div id="bagList"></div>
-        <div class="grp"><h3>Cadangan</h3><div class="chips" id="bagSug"></div></div>
+        <div class="grp"><h3 data-t="bag.sug"></h3><div class="chips" id="bagSug"></div></div>
       </div>
     </div>
     <div id="tabMenu" hidden>
@@ -121,30 +144,43 @@
     <div id="tabCampers" hidden>
       <div class="camp" id="campList"></div>
       <div class="sect">
-        <div class="row"><h2>Kongsi belanja</h2><button class="btn pri" type="button" id="addExp">+ Belanja</button></div>
+        <div class="row"><h2 data-t="money.title"></h2><button class="btn pri" type="button" id="addExp" data-t="money.add"></button></div>
         <div id="money"></div>
       </div>
       <div class="sect">
-        <h2 style="margin-bottom:10px">Ajak kawan</h2>
+        <h2 style="margin-bottom:10px" data-t="share.title"></h2>
         <div class="card share" id="shareCard"></div>
       </div>
       <div class="sect row">
-        <button class="btn ghost grow" type="button" id="editTrip">Edit trip</button>
-        <button class="btn ghost grow" type="button" id="copyWa">Copy ringkasan WhatsApp</button>
+        <button class="btn ghost grow" type="button" id="editTrip" data-t="trip.edit"></button>
+        <button class="btn ghost grow" type="button" id="copyWa" data-t="trip.copyWa"></button>
       </div>
-      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn del" type="button" id="leaveTrip">Keluar dari trip ni</button></div>
+      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn del" type="button" id="leaveTrip"></button></div>
+    </div>
+    <div id="tabChat" hidden>
+      <div class="chat" id="chatList" aria-live="polite"></div>
+      <form class="chatbar" id="chatForm" autocomplete="off" hidden>
+        <input id="chatIn" maxlength="1000" data-tp="chat.ph" data-ta="chat.ph" enterkeyhint="send">
+        <button class="btn pri" type="submit" data-t="chat.send"></button>
+      </form>
     </div>
   </div>
-  <nav class="dock" role="tablist" aria-label="Bahagian trip">
-    <button type="button" role="tab" data-tab="Barang" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 14h6v4H9z"/></svg><span>Barang</span></button>
-    <button type="button" role="tab" data-tab="Menu" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18v2a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/></svg><span>Menu</span></button>
-    <button type="button" role="tab" data-tab="Campers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 3v17M9 20l3-6 3 6"/></svg><span>Campers</span></button>
+  <nav class="dock" role="tablist">
+    <button type="button" role="tab" data-tab="Barang" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 14h6v4H9z"/></svg><span data-t="tab.gear"></span></button>
+    <button type="button" role="tab" data-tab="Menu" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18v2a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/></svg><span data-t="tab.menu"></span></button>
+    <button type="button" role="tab" data-tab="Campers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 3v17M9 20l3-6 3 6"/></svg><span data-t="tab.campers"></span></button>
+    <button type="button" role="tab" data-tab="Chat" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span data-t="tab.chat"></span><i class="dot" id="chatDot" hidden></i></button>
   </nav>
 </section>
+
+<nav class="dock" id="mainDock" role="tablist" hidden>
+  <button type="button" role="tab" data-main="home" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 3v17M9 20l3-6 3 6"/></svg><span data-t="nav.trips"></span></button>
+  <button type="button" role="tab" data-main="me" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span data-t="nav.profile"></span></button>
+</nav>
 </div>
 
 <dialog id="sheet"><form class="sh" id="sheetForm" method="dialog" autocomplete="off"></form></dialog>
-<div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn">Undo</button></div>
+<div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn" data-t="undo"></button></div>
 
 <script src="qrcode.js"></script>
 <script type="module" src="app.js"></script>

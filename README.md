@@ -2,7 +2,10 @@
 
 App untuk plan trip camping dengan geng. Jalan di telefon dan desktop, dan boleh dipasang macam app biasa (PWA).
 
-- **Log masuk Google**: nama, gambar dan trip ikut akaun. Tekan nama camper untuk tengok profile dan semua trip dia.
+- **English / Bahasa Melayu**: tukar bahasa bila-bila masa. Cuma teks app yang bertukar; nama trip, barang, menu dan chat kekal macam yang ditaip.
+- **Log masuk Google**: trip ikut akaun. Kali pertama log masuk, pilih sendiri nama camping awak.
+- **Profile**: berapa trip dah pergi, malam camping, dan pencapaian (cth. The Cooker, The Provider, Certified Camper) yang dikira dari sejarah camping. Pilih pencapaian mana nak tunjuk. Orang lain nampak senarai trip awak tapi tak boleh buka isinya.
+- **Group chat**: setiap trip ada tab Chat, cuma ahli trip boleh baca.
 - **Trip saya**: senarai semua trip awak. Buat trip baru, atau join trip kawan guna link, kod 6 huruf atau QR.
 - **Barang**: barang kongsi (barang asas dah siap disenaraikan, boleh buang atau tambah) dan siapa bawa. **Beg saya** untuk senarai peribadi.
 - **Menu**: makan apa hari apa, siapa masak, bahan dan siapa beli. Ada senarai semua bahan untuk shopping.

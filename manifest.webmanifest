@@ -1,8 +1,8 @@
 {
   "name": "Jom Camping",
   "short_name": "Jom Camping",
-  "description": "Plan trip camping dengan geng: barang, menu, campers dan belanja.",
-  "lang": "ms",
+  "description": "Plan camping trips with your crew: gear, meals, campers, costs and group chat.",
+  "lang": "en",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

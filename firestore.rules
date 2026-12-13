@@ -38,13 +38,24 @@ service cloud.firestore {
         allow read: if signedIn() && sub in ['items', 'meals', 'expenses'];
         allow write: if signedIn() && sub in ['items', 'meals', 'expenses'] && (isMember(code) || isOwner(code));
       }
+      // Group chat: only people in the trip can read or post. Own messages can be deleted;
+      // the leader can delete any (used when the whole trip is deleted).
+      match /messages/{mid} {
+        allow read: if signedIn() && isMember(code);
+        allow create: if signedIn() && isMember(code) && request.resource.data.uid == me()
+          && request.resource.data.text is string && request.resource.data.text.size() > 0 && request.resource.data.text.size() <= 1000;
+        allow delete: if signedIn() && (resource.data.uid == me() || isOwner(code));
+      }
     }
 
     match /profiles/{uid} {
       allow read: if signedIn();
-      allow write: if signedIn() && uid == me() && request.resource.data.name is string && request.resource.data.name.size() <= 40;
+      // The profile doc is public to signed-in people: name, photo, chosen badges and a trip
+      // summary without trip codes. The list of trip codes below is private to its owner.
+      allow write: if signedIn() && uid == me() && request.resource.data.name is string
+        && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
       match /trips/{code} {
-        allow read: if signedIn();
+        allow read: if signedIn() && uid == me();
         allow create, update: if signedIn() && (uid == me() || isMember(code));
         allow delete: if signedIn() && (uid == me() || isOwner(code));
       }
