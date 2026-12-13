@@ -592,10 +592,11 @@ $('menuBody').addEventListener('click',e=>{const x=e.target;
 function tasksOf(id){return {its:sortBy(items,byTs).filter(i=>i.who?.includes(id)),ck:mealsSorted().filter(m=>m.cook?.includes(id)),by:allIng().filter(g=>g.who===id)}}
 function renderCampers(){
   if(!trip)return;
-  $('campList').innerHTML=sortBy(campers,byTs).map(c=>{const tk=tasksOf(c.id);return `<button type="button" class="cc" data-camper="${esc(c.id)}">${av(c.id,1)}<span class="nm">${esc(c.name)}</span>
-    <span class="row" style="gap:4px">${c.id===camperId?`<span class="tag">${esc(t('camp.you'))}</span>`:''}${c.uid&&c.uid===trip.owner?`<span class="tag alt">${esc(t('camp.leader'))}</span>`:''}${!c.uid?`<span class="tag alt">${esc(t('camp.noAccount'))}</span>`:''}</span>
-    <span class="mut sm">${esc(t('camp.tasks',{a:tk.its.length,b:tk.ck.length,c:tk.by.length}))}</span></button>`}).join('')
-    +(camperId?`<button type="button" class="cc addc" id="addCamper"><span style="font-size:28px;line-height:1">+</span>${esc(t('camp.add'))}<span class="sm" style="font-weight:500">${esc(t('camp.addSub'))}</span></button>`:'');
+  // compact: avatar + name; the leader comes first with a crown
+  const lead=c=>!!c.uid&&c.uid===trip.owner;
+  $('campList').innerHTML=sortBy(campers,byTs).sort((x,y)=>lead(y)-lead(x)).map(c=>`<button type="button" class="cc" data-camper="${esc(c.id)}"${lead(c)?` title="${esc(t('camp.leader'))}"`:''}>
+    <span class="ccav">${av(c.id,1)}${lead(c)?`<span class="crown" aria-label="${esc(t('camp.leader'))}">👑</span>`:''}</span><span class="nm">${esc(c.name)}</span>${lead(c)?`<span class="ccl">${esc(t('camp.leader'))}</span>`:''}</button>`).join('')
+    +(camperId?`<button type="button" class="cc addc" id="addCamper" title="${esc(t('camp.addSub'))}"><span class="ccav"><span class="plus">+</span></span><span class="nm">${esc(t('camp.add'))}</span></button>`:'');
   $('editTrip').hidden=!isOwner();
   $('leaveTrip').textContent=t(isOwner()?'trip.delete':'trip.leave');
   $('leaveTrip').hidden=!camperId;
@@ -677,8 +678,8 @@ function renderChat(){
   let h='',lastDay='',lastU='';const td=today().toDateString();
   for(const m of list){const d=new Date(m.ts||0),dk=d.toDateString();
     if(dk!==lastDay){h+=`<div class="cday">${esc(dk===td?t('chat.today'):d.toLocaleDateString(locale(),{weekday:'short',day:'numeric',month:'short'}))}</div>`;lastDay=dk;lastU=''}
-    const mine=m.uid===me.uid,nm=campers.get(m.uid)?.name||m.name||'?',tm=d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
-    h+=`<div class="msg${mine?' mine':''}">${!mine&&lastU!==m.uid?`<div class="mn">${campers.has(m.uid)?av(m.uid):avatar(nm,'#888','')}<b class="clip">${esc(nm)}</b></div>`:''}<div class="bub"${mine?` data-msg="${esc(m.id)}" role="button" tabindex="0"`:''}>${esc(m.text)}<span class="mt">${esc(tm)}</span></div></div>`;
+    const mine=m.uid===me.uid,pic=safeImg(m.img),nm=campers.get(m.uid)?.name||m.name||'?',tm=d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'});
+    h+=`<div class="msg${mine?' mine':''}">${!mine&&lastU!==m.uid?`<div class="mn">${campers.has(m.uid)?av(m.uid):avatar(nm,'#888','')}<b class="clip">${esc(nm)}</b></div>`:''}<div class="bub${pic?' pic':''}"${mine?` data-msg="${esc(m.id)}" role="button" tabindex="0"`:''}>${pic?`<img class="cimg" src="${esc(pic)}" alt="${esc(t('chat.photo'))}" data-pic="${esc(m.id)}" loading="lazy">`:''}${m.text&&m.text!==PHOTO_TEXT?`<span class="ctx">${esc(m.text)}</span>`:''}<span class="mt">${esc(tm)}</span></div></div>`;
     lastU=m.uid}
   box.innerHTML=h||`<div class="card empty">${esc(t('chat.empty'))}</div>`;
   const last=list.length?list[list.length-1].ts||0:0;
@@ -692,8 +693,28 @@ $('chatForm').addEventListener('submit',e=>{e.preventDefault();if(!guard()||!nee
   const id=uid(),m={uid:me.uid,name:myName(),text:v,ts:Date.now()};
   msgs.set(id,{id,...m});put(tp('messages/'+id),m);$('chatIn').value='';renderChat();
   requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))});
-$('chatList').addEventListener('click',e=>{const b=e.target.closest('[data-msg]');if(!b)return;const m=msgs.get(b.dataset.msg);if(!m||m.uid!==me.uid)return;
-  openSheet(`<h2>${esc(t('chat.delTitle'))}</h2><div class="card" style="padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(m.text)}</div>${foot('',t('chat.delBtn'))}`,
+/* photos in chat: shrunk on the phone to a JPEG of ~100-250 KB and kept in the message itself
+   (no file storage needed; a Firestore document holds up to 1 MB) */
+const PHOTO_TEXT='📷';
+async function chatPhoto(file){
+  const url=URL.createObjectURL(file);
+  try{const img=await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=url});
+    for(const [side,q] of [[1280,.72],[1024,.62],[800,.55]]){
+      const k=Math.min(1,side/Math.max(img.naturalWidth,img.naturalHeight)),c=document.createElement('canvas');
+      c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      const d=c.toDataURL('image/jpeg',q);if(d.length<700000)return d}
+    return null}finally{URL.revokeObjectURL(url)}}
+$('chatPic').addEventListener('click',()=>{if(guard()&&needMe())$('chatFile').click()});
+$('chatFile').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];e.target.value='';if(!f)return;
+  let d=null;try{d=await chatPhoto(f)}catch(_){}
+  if(!d){flash(t('set.bad'));return}
+  const cap=$('chatIn').value.trim().slice(0,MSG_MAX),id=uid(),m={uid:me.uid,name:myName(),text:cap||PHOTO_TEXT,img:d,ts:Date.now()};
+  msgs.set(id,{id,...m});put(tp('messages/'+id),m);$('chatIn').value='';renderChat();
+  requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))});
+$('chatList').addEventListener('click',e=>{
+  const p=e.target.closest('[data-pic]');if(p){const m=msgs.get(p.dataset.pic);if(m&&safeImg(m.img))openSheet(`<img class="cfull" src="${esc(safeImg(m.img))}" alt="">${closeFoot()}`,null);return}
+  const b=e.target.closest('[data-msg]');if(!b)return;const m=msgs.get(b.dataset.msg);if(!m||m.uid!==me.uid)return;
+  openSheet(`<h2>${esc(t('chat.delTitle'))}</h2><div class="card" style="padding:12px 14px;white-space:pre-wrap;overflow-wrap:anywhere">${safeImg(m.img)?`<img class="cimg" src="${esc(safeImg(m.img))}" alt="">`:''}${m.text!==PHOTO_TEXT||!m.img?esc(m.text):''}</div>${foot('',t('chat.delBtn'))}`,
     ()=>{msgs.delete(m.id);renderChat();del(tp('messages/'+m.id))})});
 
 /* ---------- bottom sheets ---------- */

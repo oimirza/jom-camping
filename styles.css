@@ -332,3 +332,21 @@ input:focus,select:focus{border-color:var(--acc);outline:0;box-shadow:0 0 0 3px 
 /* soft shade at the top of trip/profile headers so white titles stay readable on the bright sky */
 .thead::after{content:'';position:absolute;inset:0;background:linear-gradient(rgba(12,40,26,.55),rgba(12,40,26,.15) 60%,transparent);pointer-events:none}
 .thead .in{z-index:1}
+/* campers: small avatar tiles, leader first with a crown */
+.camp{grid-template-columns:repeat(auto-fill,minmax(78px,1fr));gap:14px 8px}
+.cc,.cc.addc{background:none;border:0;padding:4px 0;border-radius:16px;justify-items:center;text-align:center;gap:4px;align-content:start}
+.cc .nm{font-size:13px;font-weight:600;line-height:1.2}
+.ccav{position:relative;display:inline-grid}
+.ccav .av{width:54px;height:54px;font-size:20px}
+.crown{position:absolute;top:-10px;right:-6px;font-size:18px;line-height:1;filter:drop-shadow(0 1px 1px rgba(0,0,0,.25))}
+.ccl{font-size:11px;font-weight:700;color:var(--acc);margin-top:-2px}
+.plus{width:54px;height:54px;border-radius:50%;border:2px dashed var(--mut);display:grid;place-items:center;font-size:26px;color:var(--mut)}
+.cc.addc .nm{color:var(--mut)}
+/* photos in chat */
+.cpic{flex:none;width:48px;height:48px;border-radius:50%;border:1.5px solid var(--line);background:var(--card);color:var(--acc);display:grid;place-items:center;padding:0}
+.bub.pic{padding:4px 4px 6px;max-width:100%}
+.cimg{display:block;max-width:min(260px,100%);max-height:320px;border-radius:14px;object-fit:cover;cursor:zoom-in}
+.bub.pic .ctx{display:block;padding:6px 8px 0}
+.bub.pic .mt{padding-right:8px}
+.cfull{display:block;width:100%;max-height:72vh;object-fit:contain;border-radius:14px;background:#000}
+.sh .card .cimg{margin-bottom:8px}

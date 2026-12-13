@@ -17,7 +17,7 @@
 - `trips/{code}/items|meals|expenses/{id}`
 - `profiles/{uid}` {name, photo, usePhoto, named, show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.
 - `profiles/{uid}/trips/{code}` — senarai kod trip seseorang, private (cuma tuannya baca)
-- `trips/{code}/messages/{id}` {uid, name, text, ts} — group chat, cuma ahli trip
+- `trips/{code}/messages/{id}` {uid, name, text, img?, ts} — group chat, cuma ahli trip. `img` = gambar JPEG kecil (data URL, < 700 KB) disimpan terus dalam mesej sebab pelan Spark tiada Storage; `text` jadi "📷" kalau tiada caption.
 - `users/{uid}/bags/{code}/items/{id}` — "Beg saya", private
 
 ## Peraturan edit
