@@ -907,6 +907,13 @@ $('installBtn').addEventListener('click',async()=>{
 $('installX').addEventListener('click',()=>{ls.set('camp.noinstall',true);drawInstall()});
 drawInstall();
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('./sw.js').catch(()=>{});
+// GitHub Pages lets browsers keep the page for up to 10 minutes, so a fresh release can be
+// missed. Ask the server which release is current (on open and when the app comes back to
+// the front) and reload once if this page is older.
+async function checkRelease(){
+  try{const html=await (await fetch(location.pathname,{cache:'no-cache'})).text(),v=(/app\.js(\?v=\d+)/.exec(html)||[])[1];
+    if(!v||v===V)return;const k='camp.reloadedFor';if(sessionStorage.getItem(k)===v)return;sessionStorage.setItem(k,v);location.reload()}catch(e){}}
+if(location.protocol==='https:'){checkRelease();document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')checkRelease()})}
 
 /* ---------- boot ---------- */
 applyStatic();drawLangs();
