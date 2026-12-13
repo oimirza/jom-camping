@@ -10,10 +10,10 @@ const COLORS=['#e4572e','#2e86ab','#f2a541','#7b2cbf','#17a398','#d62f7f','#5c80
 const CATS=['Kongsi / common area','Dapur & masak','Makanan & minuman','Lain-lain'];
 const SLOTS=['Sarapan','Makan tengah hari','Minum petang','Makan malam','Supper'];
 const STARTER={
- 'Kongsi / common area':['Dome / flysheet common area','Table makan / lepak','Kerusi lipat','Lampu / lantern','Tikar / groundsheet','Extension wire & powerbank besar','Tali & pancang tambahan','Plastik sampah','Kotak first aid','Ubat nyamuk'],
- 'Dapur & masak':['Dapur gas + tong gas','Paip air masak','Pan grill','Periuk lauk','Periuk nasi','Set pinggan, mangkuk, sudu','Set pisau, senduk, spatula, cutting board','Sabun & span basuh pinggan','Cooler box + ais','Jerry can air','Pemetik api','Arang BBQ'],
- 'Makanan & minuman':['Air mineral','Kopi / teh / milo','Gula, garam, minyak masak','Roti & spread','Snek']};
-const BAG_SUG=['Khemah','Sleeping bag','Tilam angin + pam','Bantal','Headlamp / lampu suluh','Powerbank','Baju salin','Jaket / baju sejuk','Tuala','Selipar','Kasut','Berus & ubat gigi','Sabun mandi','Ubat peribadi','Botol air','Topi','Losyen nyamuk','Sunblock','Beg plastik baju kotor','Pinggan & cawan sendiri'];
+ 'Kongsi / common area':['Dome common area','Flysheet','Tiang flysheet','Tali flysheet','Pancang (peg)','Tukul pancang','Meja lipat','Kerusi lipat','Tikar / groundsheet','Lampu lantern','Lampu LED gantung','Bateri tambahan','Extension wire','Powerbank besar','Plastik sampah','Kotak first aid','Ubat nyamuk lingkar','Spray nyamuk','Gunting'],
+ 'Dapur & masak':['Dapur gas','Tin gas','Pemetik api','Kuali','Pan grill','Periuk lauk','Periuk nasi','Cerek','Senduk','Sudip / spatula','Penyepit (tongs)','Pisau dapur','Papan pemotong','Pinggan','Mangkuk','Sudu','Garfu','Cawan','Bekas air berpaip','Jerry can air','Besen basuh','Sabun pinggan','Span basuh pinggan','Kain lap','Cooler box','Ais','Arang BBQ','Aluminium foil','Bekas makanan','Tisu'],
+ 'Makanan & minuman':['Air mineral','Beras','Minyak masak','Garam','Gula','Kopi','Teh','Milo','Roti','Jem / kaya','Mentega / planta','Mi segera','Snek']};
+const BAG_SUG=['Khemah','Sleeping bag','Tilam angin','Pam tilam','Bantal','Headlamp','Lampu suluh','Powerbank','Kabel cas','Baju salin','Seluar','Jaket / baju sejuk','Baju hujan','Tuala','Selipar','Kasut','Stokin','Berus gigi','Ubat gigi','Sabun mandi','Syampu','Ubat peribadi','Botol air','Topi','Losyen nyamuk','Sunblock','Beg plastik baju kotor','Tisu basah'];
 const THEMES={
  hutan:{n:'Hutan',s1:'#bfe3d0',s2:'#eef8f0',far:'#6aa486',near:'#2d6a4f',gr:'#1b4332',ui:'#1f5641',ui2:'#2d6a4f',sun:'#ffe08a'},
  senja:{n:'Senja',s1:'#ff9564',s2:'#ffd8a1',far:'#c9593f',near:'#7d2e36',gr:'#4a1b28',ui:'#9c3a2b',ui2:'#b5432f',sun:'#fff1b8'},
