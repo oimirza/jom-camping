@@ -451,7 +451,7 @@ const TABS=['Barang','Menu','Campers','Chat'];
 function setTab(x){tab=x;for(const k of TABS)$('tab'+k).hidden=k!==x;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===x));
   document.body.classList.toggle('chatting',x==='Chat'&&!$('pTrip').hidden);
-  if(x==='Chat'){renderChat();requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}}
+  if(x==='Chat'){chatFirst=true;renderChat();requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}}
 document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()=>{setTab(b.dataset.tab);if(tab==='Chat')return;const y=$('tHead').offsetHeight-10;if(window.scrollY>y)window.scrollTo({top:y})}));
 function setSeg(s){seg=s;document.querySelectorAll('[data-seg]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.seg===s));$('segKongsi').hidden=s!=='kongsi';$('segBeg').hidden=s!=='beg'}
 document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()=>setSeg(b.dataset.seg)));
@@ -623,7 +623,8 @@ function waText(){
 /* ---------- group chat (members only) ---------- */
 function startChat(){if(chatUnsub||!code)return;const c=code;
   chatUnsub=db.collection(tp('messages')).onSnapshot(s=>{if(code!==c)return;msgs=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));renderChat()},()=>{})}
-function stopChat(){if(chatUnsub){try{chatUnsub()}catch(e){}}chatUnsub=null;msgs=new Map();$('chatDot').hidden=true}
+let chatShown=0,chatFirst=true;
+function stopChat(){if(chatUnsub){try{chatUnsub()}catch(e){}}chatUnsub=null;msgs=new Map();chatShown=0;chatFirst=true;$('chatDot').hidden=true}
 const seenKey=()=>'camp.seen.'+code;
 function renderChat(){
   if(!trip||$('pTrip').hidden)return;
@@ -639,7 +640,8 @@ function renderChat(){
     lastU=m.uid}
   box.innerHTML=h||`<div class="card empty">${esc(t('chat.empty'))}</div>`;
   const last=list.length?list[list.length-1].ts||0:0;
-  if(tab==='Chat'){if(last>ls.get(seenKey(),0))ls.set(seenKey(),last);if(near)requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}
+  const lastMine=list.length&&list[list.length-1].uid===me.uid,grew=list.length!==chatShown;chatShown=list.length;
+  if(tab==='Chat'){if(last>ls.get(seenKey(),0))ls.set(seenKey(),last);if(near||(grew&&lastMine)||chatFirst){chatFirst=false;requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}}
   const seen=ls.get(seenKey(),0);
   $('chatDot').hidden=tab==='Chat'||!list.some(m=>m.uid!==me.uid&&(m.ts||0)>seen);
 }
