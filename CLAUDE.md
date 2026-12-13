@@ -6,7 +6,7 @@
 - Data & login: Firebase projek `jom-camping` (Firestore + login Google wajib). Config dalam `config.js`, peraturan dalam `firestore.rules` (perlu ditampal & Publish manual dalam Firebase console bila berubah).
 
 ## Fail
-- `app.js` — semua logik: login, pilih nama (sekali lepas sign up), trip saya, profile (`#me`, `#u-UID`) + pencapaian, buat/join trip (`#trip-XXXXXX`, `#new`), tab Barang / Menu / Plan / Campers / Chat, belanja, QR, bottom sheets.
+- `app.js` — semua logik: login, pilih nama (sekali lepas sign up), trip saya, profile (`#me`, `#u-UID`) + pencapaian, buat/join trip (`#trip-XXXXXX`, `#new`), tab Barang / Menu / Plan / Money / Chat, belanja, QR, bottom sheets.
 - `i18n.js` — teks UI English + Melayu, senarai barang asas & cadangan beg ikut bahasa.
 - `db.js` — lapisan data. Firestore bila `config.js` ada `apiKey`; kalau kosong, mod demo (localStorage + login olok-olok "Demo N").
 - `index.html`, `styles.css` — paparan. `sw.js` — service worker. `qrcode.js` — penjana QR (vendored).

@@ -258,7 +258,7 @@ async function computeMine(){
     st.brought+=d.items.filter(i=>i.who?.includes(id)).length;
     st.cooked+=d.meals.filter(m=>m.cook?.includes(id)).length;
     st.bought+=d.meals.reduce((a,m)=>a+(m.ing||[]).filter(g=>g.who===id).length,0);
-    st.paid+=d.exps.filter(x=>x.paid===id).length}
+    st.paid+=d.exps.filter(x=>x.paid===id&&x.kind!=='pay').length}
   st.mates=mates.size;
   trips.sort((a,b)=>(b.s||'').localeCompare(a.s||''));
   return {stats:st,trips:trips.slice(0,60),earned:BADGES.filter(b=>st[b.k]>=b.n).map(b=>b.id)};
@@ -458,7 +458,7 @@ function openTrip(c){
     if(member&&!myTrips.has(c))put(`profiles/${me.uid}/trips/${c}`,{ts:Date.now()});
     if(member)startChat();else stopChat();
     renderAll();
-    if(pendingShare&&member&&!$('pTrip').hidden){pendingShare=false;setTab('Campers');shareSheet()}
+    if(pendingShare&&member&&!$('pTrip').hidden){pendingShare=false;shareSheet()}
   };
   unsubs.push(db.doc('trips/'+c).onSnapshot(s=>{
     if(!s.exists){if(s.metadata?.fromCache)return;clearTimeout(loadTimer);trip=null;
@@ -519,6 +519,7 @@ function renderHead(){
   $('tHead').innerHTML=`${scene(cs.map(c=>c.color),'trip')}<div class="in">
     <div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button>
       <div class="row" style="gap:8px;flex-wrap:nowrap">${trip.start?`<button class="ibtn" type="button" id="hCal" aria-label="${esc(t('cal.add'))}" title="${esc(t('cal.add'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button>`:''}
+      <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="ibtn txt" type="button" id="hShare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg>${esc(t('trip.invite'))}</button></div></div>
     <div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${dateLine(trip)?`<span>${esc(dateLine(trip))}</span>`:''}${maps}${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
@@ -534,9 +535,9 @@ function renderStats(){
       <div class="stat"><b>${planned}</b><span>${esc(t('stat.meals',{a:ingHas,b:ing.length}))}</span>${bar(ingHas,ing.length)}</div>
       <div class="stat"><b>${campers.size}</b><span>${esc(t('stat.campers'))}</span></div>`;
 }
-document.addEventListener('click',e=>{if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#hCal'))calSheet();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
+document.addEventListener('click',e=>{if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#hCal'))calSheet();if(e.target.closest('#hMore'))tripMenu();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
 
-const TABS=['Barang','Menu','Plan','Campers','Chat'];
+const TABS=['Barang','Menu','Plan','Money','Chat'];
 function setTab(x){tab=x;for(const k of TABS)$('tab'+k).hidden=k!==x;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===x));
   document.body.classList.toggle('chatting',x==='Chat'&&!$('pTrip').hidden);
@@ -715,39 +716,80 @@ function actSheet(id,time){const p=id?plan.get(id):null,n=planDays();
 function tasksOf(id){return {its:sortBy(items,byTs).filter(i=>i.who?.includes(id)),ck:mealsSorted().filter(m=>m.cook?.includes(id)),by:allIng().filter(g=>g.who===id)}}
 function renderCampers(){
   if(!trip)return;
-  // compact: avatar + name; the leader comes first with a crown
+  // crew strip on top of the chat: avatar + name; the leader comes first with a crown
   const lead=c=>!!c.uid&&c.uid===trip.owner;
-  $('campList').innerHTML=sortBy(campers,byTs).sort((x,y)=>lead(y)-lead(x)).map(c=>`<button type="button" class="cc" data-camper="${esc(c.id)}"${lead(c)?` title="${esc(t('camp.leader'))}"`:''}>
+  $('campList').innerHTML=`<div class="crewhd"><b>${esc(t('crew.title'))}</b><span class="mut sm">${campers.size}</span></div><div class="crewrow">`+sortBy(campers,byTs).sort((x,y)=>lead(y)-lead(x)).map(c=>`<button type="button" class="cc" data-camper="${esc(c.id)}"${lead(c)?` title="${esc(t('camp.leader'))}"`:''}>
     <span class="ccav">${av(c.id,1)}${lead(c)?`<span class="crown" aria-label="${esc(t('camp.leader'))}">👑</span>`:''}</span><span class="nm">${esc(c.name)}</span>${lead(c)?`<span class="ccl">${esc(t('camp.leader'))}</span>`:''}</button>`).join('')
-    +(camperId?`<button type="button" class="cc addc" id="addCamper" title="${esc(t('camp.addSub'))}"><span class="ccav"><span class="plus">+</span></span><span class="nm">${esc(t('camp.add'))}</span></button>`:'');
-  $('editTrip').hidden=!isOwner();
-  $('leaveTrip').textContent=t(isOwner()?'trip.delete':'trip.leave');
-  $('leaveTrip').hidden=!camperId;
+    +(camperId?`<button type="button" class="cc addc" id="addCamper" title="${esc(t('camp.addSub'))}"><span class="ccav"><span class="plus">+</span></span><span class="nm">${esc(t('camp.add'))}</span></button>`:'')+'</div>';
 }
 $('campList').addEventListener('click',e=>{if(e.target.closest('#addCamper')){if(guard())addCamperSheet();return}const b=e.target.closest('[data-camper]');if(b)camperSheet(b.dataset.camper)});
 const rm=n=>'RM'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
-function balances(){const b=new Map([...campers.keys()].map(k=>[k,0]));let total=0;
-  for(const x of exps.values()){const a=+x.amt||0;if(!a||!campers.has(x.paid))continue;total+=a;let sp=(x.split||[]).filter(id=>campers.has(id));if(!sp.length)sp=[...campers.keys()];
-    b.set(x.paid,b.get(x.paid)+a);sp.forEach(id=>b.set(id,b.get(id)-a/sp.length))}
+// Expenses are {desc, amt, paid, split[]} (empty split = everyone). A payback between two
+// people is stored the same way with kind:'pay' (paid = who paid back, split = [who got it]),
+// so it simply cancels out what was owed.
+const isPay=x=>x.kind==='pay';
+function balances(){const b=new Map([...campers.keys()].map(k=>[k,0])),share=new Map(b),paidOut=new Map(b);let total=0;
+  for(const x of exps.values()){const a=+x.amt||0;if(!a||!campers.has(x.paid))continue;let sp=(x.split||[]).filter(id=>campers.has(id));if(!sp.length)sp=[...campers.keys()];
+    b.set(x.paid,b.get(x.paid)+a);sp.forEach(id=>b.set(id,b.get(id)-a/sp.length));
+    if(!isPay(x)){total+=a;paidOut.set(x.paid,paidOut.get(x.paid)+a);sp.forEach(id=>share.set(id,share.get(id)+a/sp.length))}}
   const cr=[...b].filter(([,v])=>v>0.005).sort((p,q)=>q[1]-p[1]),dr=[...b].filter(([,v])=>v<-0.005).map(([k,v])=>[k,-v]).sort((p,q)=>q[1]-p[1]),moves=[];
-  let i=0,j=0;while(i<dr.length&&j<cr.length){const m=Math.min(dr[i][1],cr[j][1]);moves.push([dr[i][0],cr[j][0],m]);dr[i][1]-=m;cr[j][1]-=m;if(dr[i][1]<0.005)i++;if(cr[j][1]<0.005)j++}
-  return {b,total,moves}}
+  let i=0,j=0;while(i<dr.length&&j<cr.length){const m=Math.min(dr[i][1],cr[j][1]);moves.push([dr[i][0],cr[j][0],Math.round(m*100)/100]);dr[i][1]-=m;cr[j][1]-=m;if(dr[i][1]<0.005)i++;if(cr[j][1]<0.005)j++}
+  return {b,total,moves,share,paidOut}}
+const splitTxt=x=>{const sp=(x.split||[]).filter(id=>campers.has(id));return !sp.length||sp.length===campers.size?t('money.splitAll'):sp.length===1?t('money.forOne',{name:cName(sp[0])}):t('money.splitN',{n:sp.length})};
 function renderMoney(){
   if(!trip)return;
-  const {b,total,moves}=balances(),list=sortBy(exps,(p,q)=>q.ts-p.ts),n=campers.size||1,inT=camperId&&campers.has(camperId),myBal=inT?b.get(camperId)||0:0;
-  $('money').innerHTML=`<div class="money"><div class="card"><span class="mut sm">${esc(t('money.total'))}</span><b>${rm(total)}</b><span class="mut sm">${esc(t('money.each',{amt:rm(total/n)}))}</span></div>
-    <div class="card"><span class="mut sm">${esc(t(inT?'money.yourBal':'money.campers'))}</span><b style="color:${myBal<-0.005?'var(--bad)':myBal>0.005?'var(--ok)':'inherit'}">${inT?(myBal<-0.005?'−'+rm(-myBal):rm(myBal)):campers.size}</b><span class="mut sm">${esc(t(inT?(myBal<-0.005?'money.youPay':myBal>0.005?'money.youGet':'money.settled'):'money.people'))}</span></div></div>
-    ${moves.length?`<div class="grp"><h3><span>${esc(t('money.who'))}</span></h3><div class="list settle">${moves.map(([f,to,a])=>`<div>${av(f)}<b class="clip">${esc(cName(f))}</b><span class="mut">→</span>${av(to)}<b class="clip grow">${esc(cName(to))}</b><span class="amt">${rm(a)}</span></div>`).join('')}</div></div>`:''}
-    ${list.length?`<div class="grp"><h3><span>${esc(t('money.list'))}</span><span>${list.length}</span></h3><div class="list">${list.map(x=>`<div class="it"><button type="button" class="tx" data-exp="${esc(x.id)}"><span class="nm">${esc(x.desc)}</span><span class="sub">${esc(t('money.paidBy'))} <span class="who">${esc(cName(x.paid))}</span> · ${esc(x.split?.length?t('money.splitN',{n:x.split.length}):t('money.splitAll'))}</span></button><span class="amt" style="padding-right:6px">${rm(+x.amt||0)}</span></div>`).join('')}</div></div>`
-      :`<div class="card empty" style="margin-top:10px">${esc(t('money.empty'))}</div>`}`;
+  const {total,moves,share,paidOut}=balances(),inT=camperId&&campers.has(camperId),list=sortBy(exps,(p,q)=>q.ts-p.ts);
+  const spent=list.filter(x=>!isPay(x)),pays=list.filter(isPay);
+  const myOut=moves.filter(m=>m[0]===camperId),myIn=moves.filter(m=>m[1]===camperId),rest=moves.filter(m=>m[0]!==camperId&&m[1]!==camperId);
+  const sum=a=>a.reduce((s,m)=>s+m[2],0);
+  const payRow=([f,to,a],mine)=>`<div class="prow2">${av(mine==='out'?to:f)}<span class="grow">${mine==='out'?esc(t('money.payTo',{name:cName(to)})):mine==='in'?esc(t('money.owesYou',{name:cName(f)})):`<b>${esc(cName(f))}</b> → <b>${esc(cName(to))}</b>`}</span>
+    <b class="amt">${rm(a)}</b><button type="button" class="mini ${mine?'on':''}" data-settle="${esc(f)}|${esc(to)}|${a}">${esc(t(mine==='in'?'money.gotIt':'money.markPaid'))}</button></div>`;
+  let h='';
+  if(!spent.length){
+    h=`<div class="card howto"><b>${esc(t('money.howTitle'))}</b><ol><li>${esc(t('money.how1'))}</li><li>${esc(t('money.how2'))}</li><li>${esc(t('money.how3'))}</li></ol></div>`;
+  }else{
+    if(inT){const owe=sum(myOut),get=sum(myIn);
+      h+=`<div class="card me ${owe>0.005?'owe':get>0.005?'get':'ok'}"><div class="big">${esc(owe>0.005?t('money.youOwe',{amt:rm(owe)}):get>0.005?t('money.youGetBack',{amt:rm(get)}):t('money.square'))}</div>
+        ${myOut.map(m=>payRow(m,'out')).join('')}${myIn.map(m=>payRow(m,'in')).join('')}
+        <div class="mine3"><span><small>${esc(t('money.yourShare'))}</small><b>${rm(share.get(camperId)||0)}</b></span><span><small>${esc(t('money.youPaid'))}</small><b>${rm(paidOut.get(camperId)||0)}</b></span><span><small>${esc(t('money.total'))}</small><b>${rm(total)}</b></span></div></div>`}
+    else h+=`<div class="card me ok"><div class="big">${esc(t('money.total'))}: ${rm(total)}</div></div>`;
+    if(rest.length)h+=`<div class="grp"><h3><span>${esc(t('money.others'))}</span><span>${rest.length}</span></h3><div class="card plist">${rest.map(m=>payRow(m,'')).join('')}</div></div>`;
+    else if(!moves.length)h+=`<div class="mut sm" style="margin:10px 4px">${esc(t('money.allSquare'))}</div>`;
+    h+=`<div class="grp"><h3><span>${esc(t('money.spent'))}</span><span>${rm(total)}</span></h3><div class="list">${spent.map(x=>`<div class="it"><button type="button" class="tx" data-exp="${esc(x.id)}"><span class="nm">${esc(x.desc)}</span><span class="sub">${esc(t('money.paidBy',{name:cName(x.paid)}))} · ${esc(splitTxt(x))}</span></button><span class="amt" style="padding-right:6px">${rm(+x.amt||0)}</span></div>`).join('')}</div></div>`;
+  }
+  if(pays.length)h+=`<div class="grp"><h3><span>${esc(t('money.paidBack'))}</span><span>${pays.length}</span></h3><div class="list">${pays.map(x=>`<div class="it"><button type="button" class="tx" data-pay="${esc(x.id)}"><span class="nm">✓ ${esc(t('money.payRow',{a:cName(x.paid),b:cName((x.split||[])[0])}))}</span></button><span class="amt" style="padding-right:6px">${rm(+x.amt||0)}</span></div>`).join('')}</div></div>`;
+  $('money').innerHTML=h;
 }
-$('money').addEventListener('click',e=>{const b=e.target.closest('[data-exp]');if(b&&needMe())expSheet(b.dataset.exp)});
+$('money').addEventListener('click',e=>{const b=e.target.closest('[data-exp]');if(b&&needMe()){expSheet(b.dataset.exp);return}
+  const s=e.target.closest('[data-settle]');if(s&&guard()&&needMe()){const [f,to,a]=s.dataset.settle.split('|');settleSheet(f,to,+a);return}
+  const p=e.target.closest('[data-pay]');if(p&&needMe())unpaySheet(p.dataset.pay)});
 $('addExp').addEventListener('click',()=>{if(guard()&&needMe())expSheet(null)});
+function settleSheet(f,to,a){
+  openSheet(`<h2>${esc(t('pay.title'))}</h2><div class="mut">${esc(t('pay.sub',{a:cName(f),b:cName(to)}))}</div>
+    <label>${esc(t('pay.amt'))}<input id="sAmt" type="number" inputmode="decimal" min="0" step="0.01" required value="${a}"></label>${foot('',t('pay.btn'))}`,
+    ()=>{if(!guard())return false;const amt=Math.round(parseFloat(sv('sAmt'))*100)/100;if(!(amt>0))return false;
+      saveExp({id:uid(),kind:'pay',desc:'',amt,paid:f,split:[to],ts:Date.now()});flash(t('pay.done'))});
+}
+function unpaySheet(id){const x=exps.get(id);if(!x)return;
+  openSheet(`<h2>${esc(t('pay.undoTitle'))}</h2><div class="mut">${esc(t('money.payRow',{a:cName(x.paid),b:cName((x.split||[])[0])}))} · ${rm(+x.amt||0)}</div>${foot('',t('pay.undo'))}`,
+    ()=>{if(!guard())return false;exps.delete(x.id);renderMoney();del(tp('expenses/'+x.id));flash(t('pay.undone'),()=>saveExp(x))});
+}
+
+/* trip options: edit, WhatsApp summary, calendar, leave */
+function tripMenu(){
+  const b=(id,txt,cls='')=>`<button type="button" class="btn block ${cls}" data-tm="${id}">${txt}</button>`;
+  openSheet(`<h2>${esc(trip.name)}</h2><div class="tmenu">
+    ${isOwner()?b('edit','✏️ '+esc(t('trip.edit'))):''}${b('share','🔗 '+esc(t('trip.invite')))}${trip.start?b('cal','📅 '+esc(t('cal.add'))):''}${b('wa','💬 '+esc(t('trip.copyWa')))}
+    ${camperId?b('leave',esc(t(isOwner()?'trip.delete':'trip.leave')),'del'):''}</div>${closeFoot()}`,null);
+  $('sheetForm').querySelector('.tmenu').onclick=e=>{const x=e.target.closest('[data-tm]');if(!x)return;const k=x.dataset.tm;
+    if(k==='wa'){$('sheet').close();copy(waText());return}
+    if(k==='edit'){if(guard()&&isOwner())tripSheet();return}if(k==='share'){shareSheet();return}if(k==='cal'){calSheet();return}if(k==='leave')leaveSheet()};
+}
 
 /* share */
 const tripLink=()=>`${APP_URL}#trip-${code}`;
 function qrSvg(){if(!window.qrcode)return '';try{const q=window.qrcode(0,'M');q.addData(tripLink());q.make();return q.createSvgTag({cellSize:4,margin:2,scalable:true})}catch(e){return ''}}
-function renderShare(){if(trip&&code)$('shareCard').innerHTML=shareHtml()}
+function renderShare(){}
 function shareHtml(){const svg=qrSvg();return `${svg?`<div class="qr">${svg}</div>`:''}<div class="mut sm">${esc(t('share.code'))}</div><div class="code">${esc(code)}</div>
   <div class="mut sm" style="max-width:34ch">${t('share.how')}</div>
   <div class="row" style="justify-content:center">${navigator.share?`<button type="button" class="btn pri" data-native>${esc(t('share.native'))}</button>`:''}<button type="button" class="btn ${navigator.share?'':'pri'}" data-copylink>${esc(t('share.copyLink'))}</button><button type="button" class="btn" data-copyinv>${esc(t('share.copyInv'))}</button></div>
@@ -758,13 +800,11 @@ async function copy(s){try{await navigator.clipboard.writeText(s);flash(t('copie
 const invite=()=>t('share.invite',{name:trip.name,when:dateLine(trip)?' ('+dateLine(trip)+')':'',where:trip.place?t('share.where',{place:trip.place}):'',link:tripLink(),code});
 document.addEventListener('click',e=>{if(e.target.closest('[data-copylink]'))copy(tripLink());if(e.target.closest('[data-copyinv]'))copy(invite());
   if(e.target.closest('[data-native]'))navigator.share({title:trip.name,text:invite().replace(/\n?https?:\S+/,''),url:tripLink()}).catch(()=>{})});
-$('copyWa').addEventListener('click',()=>copy(waText()));
-$('editTrip').addEventListener('click',()=>{if(guard()&&isOwner())tripSheet()});
-$('leaveTrip').addEventListener('click',()=>{
+function leaveSheet(){
   if(isOwner()){const w=t('trip.deleteWord');openSheet(`<h2>${esc(t('trip.deleteTitle'))}</h2><div class="mut">${t('trip.deleteSub',{name:esc(trip.name)})}</div>
     <label>${t('trip.deleteType',{w:esc(w)})}<input id="sConfirm" autocomplete="off"></label>${foot('',t('trip.delete'))}`,()=>{if(sv('sConfirm').toUpperCase()!==w){flash(t('trip.deleteNeed',{w}));return false}deleteTrip()});return}
   openSheet(`<h2>${esc(t('trip.leaveTitle'))}</h2><div class="mut">${t('trip.leaveSub',{code:esc(code)})}</div>${foot('',t('trip.leaveBtn'))}`,
-    ()=>{db.batch([[tp('campers/'+me.uid),null],[`profiles/${me.uid}/trips/${code}`,null]],onErr);location.hash=''})});
+    ()=>{db.batch([[tp('campers/'+me.uid),null],[`profiles/${me.uid}/trips/${code}`,null]],onErr);location.hash=''})}
 function deleteTrip(){
   const c=code,ops=[];
   for(const x of campers.values())if(x.uid)ops.push([`profiles/${x.uid}/trips/${c}`,null]);
@@ -889,15 +929,21 @@ function drawIng(){const cs=sortBy(campers,byTs);
   $('sIng').innerHTML=mIng.map((g,i)=>`<div class="ingrow"><input class="n" placeholder="${esc(t('meal.ingPh'))}" maxlength="60" value="${esc(g.name)}" aria-label="${esc(t('meal.ingName'))}"><input class="qq" placeholder="${esc(t('meal.qtyPh'))}" maxlength="20" value="${esc(g.qty)}" aria-label="${esc(t('item.qty'))}">
    <select aria-label="${esc(t('meal.whoBuys'))}"><option value="">${esc(t('meal.whoBuys'))}</option>${cs.map(c=>`<option value="${esc(c.id)}" ${c.id===g.who?'selected':''}>${esc(c.name)}</option>`).join('')}</select><button type="button" class="x" data-x="${i}" aria-label="${esc(t('meal.rmIng'))}">×</button></div>`).join('')}
 
-function expSheet(id){const x=id?exps.get(id):null;
+function expSheet(id){const x=id?exps.get(id):null,all=!(x?.split||[]).filter(i=>campers.has(i)).length;
   openSheet(`<h2>${esc(t(x?'exp.edit':'exp.new'))}</h2>
    <label>${esc(t('exp.desc'))}<input id="sDesc" required maxlength="60" value="${esc(x?.desc||'')}" placeholder="${esc(t('exp.descPh'))}"></label>
-   <label>${esc(t('exp.amt'))}<input id="sAmt" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(x?.amt??'')}"></label>
+   <label>${esc(t('exp.amt'))}<input id="sAmt" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(x?.amt??'')}" placeholder="0.00"></label>
    <div><div class="lbl">${esc(t('exp.paid'))}</div>${camperChips('sPaid',[x?x.paid:(camperId||'')],1)}</div>
-   <div><div class="lbl">${esc(t('exp.split'))} <span style="font-weight:400">${esc(t('exp.splitHint'))}</span></div>${camperChips('sSplit',x?.split||[])}</div>${foot(x?t('exp.del'):'')}`,
+   <div><div class="lbl">${esc(t('exp.split'))}</div><div class="chips"><button type="button" class="chip" id="sAll" aria-pressed="${all}">👥 ${esc(t('exp.everyone'))}</button></div>
+     <div id="sSplitBox" ${all?'hidden':''} style="margin-top:8px">${camperChips('sSplit',all?[]:x.split)}</div><div class="mut sm" id="sEach" style="margin-top:8px"></div></div>${foot(x?t('exp.del'):'')}`,
    ()=>{if(!guard())return false;const desc=sv('sDesc'),amt=Math.round(parseFloat(sv('sAmt'))*100)/100,paid=picked('sPaid')[0];
      if(!desc||!(amt>0)){flash(t('exp.need'));return false}if(!paid){flash(t('exp.needPaid'));return false}
-     saveExp({id:x?x.id:uid(),desc,amt,paid,split:picked('sSplit'),ts:x?x.ts:Date.now()})});
+     const everyone=$('sAll').getAttribute('aria-pressed')==='true',sp=everyone?[]:picked('sSplit');if(!everyone&&!sp.length){flash(t('exp.needSplit'));return false}
+     saveExp({id:x?x.id:uid(),desc,amt,paid,split:sp.length===campers.size?[]:sp,ts:x?x.ts:Date.now()})});
+  const each=()=>{const a=parseFloat($('sAmt').value)||0,everyone=$('sAll').getAttribute('aria-pressed')==='true',n=everyone?campers.size:picked('sSplit').length;
+    $('sEach').textContent=a>0&&n?t('exp.each',{amt:rm(a/n),n}):''};
+  $('sAll').onclick=()=>{const on=$('sAll').getAttribute('aria-pressed')!=='true';$('sAll').setAttribute('aria-pressed',on);$('sSplitBox').hidden=on;setTimeout(each)};
+  $('sAmt').oninput=each;$('sSplitBox').addEventListener('click',()=>setTimeout(each));each();
   if(x)$('sDel').onclick=()=>{if(!guard())return;$('sheet').close();exps.delete(x.id);renderMoney();del(tp('expenses/'+x.id));flash(t('item.deleted',{name:x.desc}),()=>saveExp(x))};
 }
 
