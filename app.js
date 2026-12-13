@@ -29,20 +29,22 @@ const badge=id=>BADGES.find(b=>b.id===id);
 /* ---------- scene: every camper is a tent ---------- */
 // Hero art: a sunny valley with layered green hills, pines, the campers' tents and a fire.
 let sceneN=0; // unique gradient ids: the same trip can be drawn on a hidden page too
+// Cover art: a calm daytime valley with the crew's tents grouped around one campfire.
+// It sits in its own rounded card; titles go below it, never on top.
 function scene(tents,id){
-  const g='g'+(++sceneN),pos=[150,250,95,305,55,345,120,280,20],n=Math.min(tents.length,9);
-  const tent=(x,c,k)=>`<g transform="translate(${x} 128) scale(${k%2?0.82:1})"><path d="M-17 0 L0-27 L17 0Z" fill="${esc(c)}"/><path d="M0-27 L-5 0 H5Z" fill="rgba(0,0,0,.3)"/></g>`;
-  const pine=(x,y,h)=>`<path d="M${x} ${y} l${h*.32}-${h} ${h*.32} ${h}z"/>`;
-  return `<svg class="scene" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe9d8"/><stop offset="1" stop-color="#f1f8ee"/></linearGradient></defs>
-  <rect width="400" height="140" fill="url(#${g})"/><circle cx="322" cy="32" r="14" fill="#ffe08a"/>
-  <path d="M0 90 L52 58 L92 80 L148 34 L200 82 L246 54 L296 86 L344 46 L400 78 V140 H0Z" fill="#9cc9a4"/>
-  <path d="M0 104 Q70 82 140 100 T270 94 T400 92 V140 H0Z" fill="#5c9e6e"/>
-  <path d="M0 118 Q90 104 190 114 T400 110 V140 H0Z" fill="#2f7d4f"/>
-  <path d="M0 130 Q100 122 200 128 T400 126 V140 H0Z" fill="#1d5a37"/>
-  <g fill="#1d5a37">${pine(6,124,30)}${pine(26,126,22)}${pine(364,122,34)}${pine(388,124,24)}${pine(342,126,20)}</g>
-  ${tents.slice(0,n).map((c,i)=>tent(pos[i],c,i)).join('')}
-  <g transform="translate(200 131)"><path d="M-9 0 L9-3 M-9-3 L9 0" stroke="#5a3a22" stroke-width="3" stroke-linecap="round"/><path d="M0-20 C7-12 6-6 0-3 C-6-6-7-12 0-20Z" fill="#ff7a2a"/><path d="M0-12 C3-8 3-5 0-4 C-3-5-3-8 0-12Z" fill="#ffd25a"/></g>
+  const g='g'+(++sceneN),n=Math.min(tents.length,8),off=[-30,30,-62,62,-94,94,-126,126];
+  const tent=(x,c,k)=>`<g transform="translate(${200+x} 132) scale(${k<2?1:k<4?.9:.8})"><path d="M-18 0 L0-28 L18 0Z" fill="${esc(c)}"/><path d="M0-28 L-6 0 H6Z" fill="rgba(0,0,0,.22)"/></g>`;
+  const pine=(x,y,h,c)=>`<path d="M${x} ${y} l${h*.3}-${h} ${h*.3} ${h}z" fill="${c}"/>`;
+  return `<svg class="scene" viewBox="0 0 400 150" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe2f0"/><stop offset="1" stop-color="#eef7e8"/></linearGradient></defs>
+  <rect width="400" height="150" fill="url(#${g})"/><circle cx="318" cy="38" r="15" fill="#ffe7a0"/><circle cx="318" cy="38" r="24" fill="#ffe7a0" opacity=".35"/>
+  <path d="M0 96 L60 60 L104 84 L162 44 L214 86 L262 62 L310 90 L360 56 L400 80 V150 H0Z" fill="#b5d8b4"/>
+  <path d="M0 112 Q80 92 160 108 T320 102 T400 100 V150 H0Z" fill="#7fb58a"/>
+  <g>${pine(14,128,34,'#3f7f55')}${pine(40,130,24,'#3f7f55')}${pine(352,126,38,'#3f7f55')}${pine(378,130,26,'#3f7f55')}</g>
+  <path d="M0 128 Q100 118 200 124 T400 122 V150 H0Z" fill="#4f9663"/>
+  <path d="M0 140 Q120 134 220 139 T400 137 V150 H0Z" fill="#3d7f52"/>
+  ${tents.slice(0,n).map((c,i)=>({c,i,x:off[i]})).sort((p,q)=>Math.abs(q.x)-Math.abs(p.x)).map(o=>tent(o.x,o.c,o.i)).join('')}
+  <g transform="translate(200 135)"><path d="M-8 0 L8-3 M-8-3 L8 0" stroke="#6b4426" stroke-width="3" stroke-linecap="round"/><path d="M0-19 C7-11 6-5 0-2 C-6-5-7-11 0-19Z" fill="#ff8a3a"/><path d="M0-11 C3-7 3-4 0-3 C-3-4-3-7 0-11Z" fill="#ffd66b"/></g>
   </svg>`;
 }
 
@@ -137,7 +139,7 @@ document.addEventListener('click',e=>{if(e.target.closest('[data-home]')){if($('
   const mb=e.target.closest('[data-main]');if(mb)location.hash=mb.dataset.main==='me'?'me':''});
 
 /* ---------- login ---------- */
-$('loginHero').insertAdjacentHTML('afterbegin',scene(['#e4572e','#f2a541','#2e86ab','#7b2cbf','#17a398'],'login'));
+$('loginHero').insertAdjacentHTML('beforeend','<div class="cover">'+scene(['#e4572e','#f2a541','#2e86ab','#7b2cbf','#17a398'],'login')+'</div>');
 function showLogin(){
   show('pLogin');drawLangs();
   const invited=/^#trip-/.test(location.hash);
@@ -154,7 +156,7 @@ $('loginBtn').addEventListener('click',async()=>{
 });
 
 /* ---------- first sign-in: pick a name ---------- */
-$('nameHero').insertAdjacentHTML('afterbegin',scene(['#17a398','#f2a541','#e4572e'],'name'));
+$('nameHero').insertAdjacentHTML('beforeend','<div class="cover">'+scene(['#17a398','#f2a541','#e4572e'],'name')+'</div>');
 function showName(){
   show('pName');drawLangs();
   $('nmPhotoRow').hidden=!safeImg(me.photo);
@@ -203,7 +205,7 @@ function updateMe(patch,quiet){
 }
 
 /* ---------- home ---------- */
-$('homeHero').insertAdjacentHTML('afterbegin',scene(['#e4572e','#f2a541','#2e86ab','#7b2cbf','#17a398'],'home'));
+$('homeHero').insertAdjacentHTML('beforeend','<div class="cover">'+scene(['#e4572e','#f2a541','#2e86ab','#7b2cbf','#17a398'],'home')+'</div>');
 const tripCache=new Map(),lastMsg=new Map(); // code -> newest chat message {uid, ts}
 async function loadTrip(c){
   if(tripCache.has(c))return tripCache.get(c);
@@ -278,7 +280,7 @@ function schedulePub(ms=4000){clearTimeout(pubTimer);pubTimer=setTimeout(()=>{if
 async function openProfile(u){
   prUid=u;const seq=++prSeq,own=u===me.uid;show('pProfile');
   if(own){renderProfile(true,profile,null);syncPub();return}
-  $('prHero').innerHTML=scene([],'pr')+`<div class="in"><div class="top"><button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button></div></div>`;
+  $('prHero').innerHTML=`<div class="in"><div class="top"><button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button></div></div>`;
   $('prBody').innerHTML=`<div class="load">${esc(t('pr.loading'))}</div>`;
   try{const s=await db.doc('profiles/'+u).get();if(seq!==prSeq)return;
     if(!s.exists||!s.data().name){$('prBody').innerHTML=`<div class="card empty">${esc(t('pr.notFound'))}</div>`;return}
@@ -289,8 +291,9 @@ function renderProfile(own,p,fresh){
   const pub=fresh||p?.pub||{},st=pub.stats||{},earned=new Set(pub.earned||[]),shown=(p?.show||[]).filter(x=>earned.has(x)&&badge(x));
   const name=own?myName():p?.name||'?',photo=own?myPhoto():p?.photo;
   const trips=pub.trips||[],tents=trips.slice(0,9).map((x,i)=>COLORS[i%COLORS.length]);
-  $('prHero').innerHTML=scene(tents.length?tents:[COLORS[0]],'pr')+`<div class="in">
+  $('prHero').innerHTML=`<div class="in">
     <div class="top">${own?`<span></span><button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}</div>
+    <div class="cover">${scene(tents.length?tents:[COLORS[0]],'pr')}</div>
     <div class="who">${avatar(name,COLORS[0],photo,2)}<div class="grow"><h1 class="wrapname">${esc(name)}</h1>
       ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
@@ -478,8 +481,9 @@ let peeking=false;
 function renderJoin(){
   if(!trip)return;
   const cs=sortBy(campers,byTs),cd=countdown(trip),spots=cs.filter(c=>!c.uid);
-  $('jHead').innerHTML=`${scene(cs.map(c=>c.color),'join')}<div class="in"><div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button></div>
-   <div><div class="sm" style="font-weight:700;text-shadow:0 1px 8px rgba(0,0,0,.6)">${esc(t('join.invitedTo'))}</div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${esc([dateLine(trip),trip.place].filter(Boolean).join(' · '))}${cd?` <span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>`;
+  $('jHead').innerHTML=`<div class="in"><div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button></div>
+   <div class="cover">${scene(cs.map(c=>c.color),'join')}</div>
+   <div><div class="sm" style="font-weight:700;color:var(--acc)">${esc(t('join.invitedTo'))}</div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${esc([dateLine(trip),trip.place].filter(Boolean).join(' · '))}${cd?` <span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>`;
   $('jBody').innerHTML=`<div class="card" style="padding:16px;display:grid;gap:12px">
     <div class="row"><div class="avs">${cs.slice(0,8).map(c=>av(c.id)).join('')}</div><span class="mut sm">${esc(t('join.count',{n:cs.length}))}</span></div>
     ${spots.length?`<h2>${esc(t('join.spotsTitle'))}</h2><div class="mut sm">${esc(t('join.spotsSub'))}</div>
@@ -516,11 +520,12 @@ function renderHead(){
   if(!trip||$('pTrip').hidden)return;
   const cs=sortBy(campers,byTs),cd=countdown(trip);
   const maps=trip.place?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a>`:'';
-  $('tHead').innerHTML=`${scene(cs.map(c=>c.color),'trip')}<div class="in">
+  $('tHead').innerHTML=`<div class="in">
     <div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button>
       <div class="row" style="gap:8px;flex-wrap:nowrap">${trip.start?`<button class="ibtn" type="button" id="hCal" aria-label="${esc(t('cal.add'))}" title="${esc(t('cal.add'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button>`:''}
       <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="ibtn txt" type="button" id="hShare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg>${esc(t('trip.invite'))}</button></div></div>
+    <div class="cover">${scene(cs.map(c=>c.color),'trip')}</div>
     <div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${dateLine(trip)?`<span>${esc(dateLine(trip))}</span>`:''}${maps}${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
 }
