@@ -8,7 +8,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:6},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
-const COLORS=['#e4572e','#2e86ab','#f2a541','#7b2cbf','#17a398','#d62f7f','#5c8001','#3d5a80','#c97b2a','#9b5de5'];
+const COLORS=['#7cf2b1','#6ab8ff','#ff7ad9','#b79bff','#ffd25a','#ff8a5c','#4fe0e0','#c6f432','#ff5c8a','#9fb4ff'];
 // Categories and meal times are stored as fixed keys so only their labels change language.
 const CATS=['common','kitchen','food','other'];
 const OLD_CAT={'Kongsi / common area':'common','Dapur & masak':'kitchen','Makanan & minuman':'food','Lain-lain':'other'};
@@ -27,18 +27,29 @@ const BADGES=[
 const badge=id=>BADGES.find(b=>b.id===id);
 
 /* ---------- scene: every camper is a tent ---------- */
+// Hero art: glowing topographic contour lines on black, with the campers' tents and a fire.
+// The contour shape is seeded from the id + tents, so every trip gets its own "map".
+let sceneN=0; // unique gradient ids: the same trip can be drawn on a hidden page too
 function scene(tents,id){
-  const g='g'+id,pos=[150,250,95,305,55,345,120,280,20],n=Math.min(tents.length,9);
-  const tent=(x,c,k)=>`<g transform="translate(${x} 126) scale(${k%2?0.82:1})"><path d="M-17 0 L0-27 L17 0Z" fill="${esc(c)}"/><path d="M0-27 L-5 0 H5Z" fill="rgba(0,0,0,.35)"/></g>`;
+  const g='g'+(++sceneN),n=Math.min(tents.length,9),pos=[150,250,95,305,55,345,120,280,20];
+  let h=2166136261;for(const ch of String(id)+tents.join(''))h=Math.imul(h^ch.charCodeAt(0),16777619);
+  const rnd=()=>((h=Math.imul(h^(h>>>15),2246822507)^Math.imul(h^(h>>>13),3266489909))>>>0)/4294967296;
+  const cx=90+rnd()*220,cy=40+rnd()*50,ph=[rnd()*6.3,rnd()*6.3,rnd()*6.3],amp=[.16+rnd()*.12,.08+rnd()*.08,.05+rnd()*.05];
+  const ring=r=>{let d='';for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,k=1+amp[0]*Math.sin(2*a+ph[0])+amp[1]*Math.sin(3*a+ph[1])+amp[2]*Math.sin(5*a+ph[2]);
+    d+=(i?'L':'M')+(cx+Math.cos(a)*r*k*1.6).toFixed(1)+' '+(cy+Math.sin(a)*r*k).toFixed(1)}return d+'Z'};
+  const rings=Array.from({length:11},(_,i)=>`<path d="${ring(8+i*13)}" opacity="${(1-i*.07).toFixed(2)}"/>`).join('');
+  const tent=(x,c,k)=>`<g transform="translate(${x} 132) scale(${k%2?0.82:1})"><path d="M-17 0 L0-27 L17 0Z" fill="${esc(c)}"/><path d="M0-27 L-5 0 H5Z" fill="rgba(0,0,0,.4)"/></g>`;
   return `<svg class="scene" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe3d0"/><stop offset="1" stop-color="#eef8f0"/></linearGradient></defs>
-  <rect width="400" height="140" fill="url(#${g})"/><circle cx="318" cy="34" r="15" fill="#ffe08a"/>
-  <path d="M0 96 L48 62 L86 86 L140 40 L196 88 L240 58 L290 92 L340 50 L400 84 V140 H0Z" fill="#6aa486"/>
-  <path d="M0 112 Q60 92 120 108 T240 104 T400 100 V140 H0Z" fill="#2d6a4f"/>
-  <path d="M0 124 Q100 116 200 122 T400 120 V140 H0Z" fill="#1b4332"/>
-  <g fill="#1b4332"><path d="M8 124 l9-30 9 30z"/><path d="M372 122 l10-34 10 34z"/><path d="M356 124 l7-22 7 22z"/></g>
+  <defs><linearGradient id="${g}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf2b1"/><stop offset=".35" stop-color="#6ab8ff"/><stop offset=".7" stop-color="#ff7ad9"/><stop offset="1" stop-color="#b79bff"/></linearGradient>
+  <radialGradient id="${g}a"><stop offset="0" stop-color="#6ab8ff" stop-opacity=".55"/><stop offset="1" stop-color="#6ab8ff" stop-opacity="0"/></radialGradient>
+  <radialGradient id="${g}b"><stop offset="0" stop-color="#ff7ad9" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ad9" stop-opacity="0"/></radialGradient>
+  <linearGradient id="${g}f" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient></defs>
+  <rect width="400" height="140" fill="#050505"/>
+  <circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="120" fill="url(#${g}a)"/><circle cx="${(400-cx).toFixed(0)}" cy="${(cy+50).toFixed(0)}" r="110" fill="url(#${g}b)"/>
+  <g class="topo" fill="none" stroke="url(#${g}s)" stroke-width="1.4">${rings}</g>
+  <rect width="400" height="140" fill="url(#${g}f)"/>
   ${tents.slice(0,n).map((c,i)=>tent(pos[i],c,i)).join('')}
-  <g transform="translate(200 128)"><path d="M-9 0 L9-3 M-9-3 L9 0" stroke="#4a2f1b" stroke-width="3" stroke-linecap="round"/><path d="M0-20 C7-12 6-6 0-3 C-6-6-7-12 0-20Z" fill="#ff6b1a"/><path d="M0-12 C3-8 3-5 0-4 C-3-5-3-8 0-12Z" fill="#ffd25a"/></g>
+  <g transform="translate(200 134)"><path d="M-9 0 L9-3 M-9-3 L9 0" stroke="#6b4a2f" stroke-width="3" stroke-linecap="round"/><path d="M0-20 C7-12 6-6 0-3 C-6-6-7-12 0-20Z" fill="#ff7a3d"/><path d="M0-12 C3-8 3-5 0-4 C-3-5-3-8 0-12Z" fill="#ffe27a"/></g>
   </svg>`;
 }
 
