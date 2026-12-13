@@ -2,6 +2,7 @@
 
 App untuk plan trip camping dengan geng. Jalan di telefon dan desktop, dan boleh dipasang macam app biasa (PWA).
 
+- **Log masuk Google**: nama, gambar dan trip ikut akaun. Tekan nama camper untuk tengok profile dan semua trip dia.
 - **Trip saya**: senarai semua trip awak. Buat trip baru, atau join trip kawan guna link, kod 6 huruf atau QR.
 - **Barang**: barang kongsi (barang asas dah siap disenaraikan, boleh buang atau tambah) dan siapa bawa. **Beg saya** untuk senarai peribadi.
 - **Menu**: makan apa hari apa, siapa masak, bahan dan siapa beli. Ada senarai semua bahan untuk shopping.
@@ -21,8 +22,7 @@ Selagi Firebase belum disetup, app berjalan dalam **mod demo**: semua jalan, tap
 ## 2. Setup Firebase supaya geng boleh kongsi (percuma, ~5 minit)
 
 1. Pergi ke https://console.firebase.google.com → **Create a project** (Google Analytics tak perlu).
-2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable**.
-   Kawan tak perlu daftar atau login. Setiap peranti dapat ID tanpa nama secara automatik.
+2. **Build → Authentication → Get started → Sign-in method → Google → Enable**, pilih support email, **Save**.
 3. **Build → Firestore Database → Create database** → pilih lokasi `asia-southeast1 (Singapore)` → **Start in production mode**.
 4. Dalam Firestore, buka tab **Rules**. Gantikan semua isi dengan kandungan fail [`firestore.rules`](firestore.rules), kemudian tekan **Publish**.
 5. **Project settings** (ikon gear) → **Your apps** → ikon **Web `</>`** → beri nama → **Register app**. Copy objek `firebaseConfig`.
@@ -31,7 +31,7 @@ Selagi Firebase belum disetup, app berjalan dalam **mod demo**: semua jalan, tap
 
 Siap. Buka app, buat trip, dan share link atau QR kepada geng.
 
-> Nilai dalam `config.js` memang dibuat untuk dipaparkan dalam browser. Yang mengawal akses ialah `firestore.rules`: trip cuma boleh dibuka oleh orang yang tahu kodnya, tiada sesiapa boleh senaraikan semua trip, dan senarai "Beg saya" cuma boleh dibaca oleh peranti tu sendiri.
+> Nilai dalam `config.js` memang dibuat untuk dipaparkan dalam browser. Yang mengawal akses ialah `firestore.rules`: semua orang mesti log masuk, cuma ketua boleh ubah atau padam trip, nama camper yang ada akaun cuma boleh ditukar oleh tuannya, cuma ahli trip boleh ubah barang/menu/belanja, dan "Beg saya" private untuk setiap orang.
 
 ## Pasang di telefon
 
@@ -58,4 +58,6 @@ Bila ubah fail, naikkan `VERSION` dalam `sw.js` supaya telefon yang dah pasang d
 ```
 python3 -m http.server 8000
 ```
+
+Untuk mod demo (tanpa Firebase, login olok-olok "Demo 1", "Demo 2"…), kosongkan `apiKey` dalam `config.js` secara lokal. Jangan commit perubahan tu.
 Kemudian buka http://localhost:8000

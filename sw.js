@@ -1,6 +1,6 @@
 // App shell cache so the app opens with no signal at the campsite.
 // Bump VERSION on every release.
-const VERSION = 'jc-v3';
+const VERSION = 'jc-v4';
 const SHELL = ['./', './index.html', './styles.css', './app.js', './db.js', './config.js', './qrcode.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 

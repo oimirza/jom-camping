@@ -1,13 +1,19 @@
-// Data layer: Firebase Firestore when config.js is filled in, otherwise a
-// local store in this browser (demo mode). Both expose the same small API:
-// db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id), db.batch(ops).
+// Data + login layer.
+// With config.js filled in: Firebase Firestore and Google sign-in.
+// Without it: a local store in this browser with a pretend login (for development).
+// Both expose the same small API:
+//   db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id),
+//   db.batch([[path, data | null], ...], onErr)   (null deletes)
+//   auth.onChange(cb), auth.signIn(), auth.signOut()
 import { firebaseConfig } from './config.js';
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const ls = {
   get(k, d) { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+  del(k) { try { localStorage.removeItem(k); } catch (e) {} },
 };
+const cleanUser = u => u && ({ uid: u.uid, name: (u.displayName || u.name || '').slice(0, 24), photo: u.photoURL || u.photo || '' });
 
 function localDB() {
   const K = 'camp.ldb';
@@ -30,31 +36,36 @@ function localDB() {
     get: async () => ({ docs: kids(c), metadata: meta }),
     onSnapshot: f => sub(() => f({ docs: kids(c), metadata: meta })),
   });
-  const batch = async ops => { for (const [p, d] of ops) m[p] = JSON.parse(JSON.stringify(d)); save(); };
-  let id = ls.get('camp.device', '');
-  if (!id) { id = 'dev' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); ls.set('camp.device', id); }
-  // keep other tabs of this browser in step
+  const batch = async ops => { for (const [p, d] of ops) { if (d === null) delete m[p]; else m[p] = JSON.parse(JSON.stringify(d)); } save(); };
   addEventListener('storage', e => { if (e.key === K) { m = ls.get(K, {}); subs.forEach(f => f()); } });
-  return { db: { doc, collection: coll, batch, mode: 'local' }, uid: id };
+
+  const cbs = new Set();
+  const emit = () => { const u = ls.get('camp.devuser', null); cbs.forEach(cb => cb(u)); };
+  const auth = {
+    onChange(cb) { cbs.add(cb); setTimeout(() => cb(ls.get('camp.devuser', null))); return () => cbs.delete(cb); },
+    async signIn() {
+      const n = ls.get('camp.devcount', 0) + 1; ls.set('camp.devcount', n);
+      ls.set('camp.devuser', { uid: 'dev' + Date.now().toString(36), name: 'Demo ' + n, photo: '' }); emit();
+    },
+    async signOut() { ls.del('camp.devuser'); emit(); },
+  };
+  return { db: { doc, collection: coll, batch, mode: 'local' }, auth };
 }
 
 export async function initDB() {
   if (!firebaseConfig || !firebaseConfig.apiKey) return localDB();
   try {
-    const [{ initializeApp }, auth, fs] = await Promise.all([
+    const [{ initializeApp }, A, fs] = await Promise.all([
       import(FB + 'firebase-app.js'), import(FB + 'firebase-auth.js'), import(FB + 'firebase-firestore.js'),
     ]);
     const app = initializeApp(firebaseConfig);
     let f;
     try { f = fs.initializeFirestore(app, { localCache: fs.persistentLocalCache({ tabManager: fs.persistentMultipleTabManager() }) }); }
     catch (e) { f = fs.getFirestore(app); }
-    const a = auth.getAuth(app);
-    const user = await new Promise((res, rej) => {
-      const un = auth.onAuthStateChanged(a, u => {
-        un();
-        if (u) res(u); else auth.signInAnonymously(a).then(c => res(c.user), rej);
-      });
-    });
+    const a = A.getAuth(app);
+    let redirectError = null;
+    try { await A.getRedirectResult(a); } catch (e) { redirectError = e; }
+
     const wd = s => ({ id: s.id, exists: s.exists(), data: () => s.data(), metadata: s.metadata });
     const wq = s => ({ docs: s.docs.map(wd), metadata: s.metadata });
     const doc = p => {
@@ -77,13 +88,33 @@ export async function initDB() {
     };
     // Writes land in the local cache at once; commit resolves when the server confirms.
     const batch = async (ops, onErr) => {
-      for (let i = 0; i < ops.length; i += 400) {
+      for (let i = 0; i < ops.length; i += 450) {
         const b = fs.writeBatch(f);
-        ops.slice(i, i + 400).forEach(([p, d]) => b.set(fs.doc(f, p), d));
+        ops.slice(i, i + 450).forEach(([p, d]) => d === null ? b.delete(fs.doc(f, p)) : b.set(fs.doc(f, p), d));
         b.commit().catch(e => onErr && onErr(e));
       }
     };
-    return { db: { doc, collection: coll, batch, mode: 'firebase' }, uid: user.uid };
+    const provider = new A.GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const auth = {
+      redirectError,
+      onChange: cb => A.onAuthStateChanged(a, u => cb(u && !u.isAnonymous ? cleanUser(u) : null)),
+      async signIn() {
+        try { await A.signInWithPopup(a, provider); }
+        catch (e) {
+          if (['auth/popup-blocked', 'auth/operation-not-supported-in-this-environment', 'auth/web-storage-unsupported'].includes(e.code))
+            return A.signInWithRedirect(a, provider);
+          throw e;
+        }
+      },
+      async signOut() {
+        await A.signOut(a);
+        // drop the cached data of this account from the device
+        try { await fs.terminate(f); await fs.clearIndexedDbPersistence(f); } catch (e) {}
+        location.reload();
+      },
+    };
+    return { db: { doc, collection: coll, batch, mode: 'firebase' }, auth };
   } catch (e) {
     console.error('Firebase gagal:', e);
     const l = localDB();
