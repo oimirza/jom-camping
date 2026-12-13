@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // A trip is reachable only by someone who knows its 6-character code.
+    // Nobody can list all trips.
+    match /trips/{code} {
+      allow get: if request.auth != null;
+      allow list: if false;
+      allow create, update: if request.auth != null
+        && request.resource.data.name is string
+        && request.resource.data.name.size() > 0
+        && request.resource.data.name.size() <= 80;
+      allow delete: if false;
+
+      match /{sub}/{id} {
+        allow read, write: if request.auth != null
+          && sub in ['items', 'meals', 'campers', 'expenses'];
+      }
+    }
+
+    // Each device's own data: trips joined, personal packing bag.
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}

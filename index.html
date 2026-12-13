@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Jom Camping</title>
+<meta name="description" content="Plan trip camping dengan geng: siapa bawa barang apa, menu ikut hari, bahan, dan kongsi belanja. Join guna link, kod atau QR.">
+<meta name="theme-color" content="#1f5641">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Jom Camping">
+<meta property="og:title" content="Jom Camping">
+<meta property="og:description" content="Siapa bawa apa, makan apa, siapa hutang siapa. Plan trip camping dengan geng.">
+<meta property="og:image" content="icons/icon-512.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="app">
+
+<section id="pHome">
+  <div class="hhero" id="homeHero">
+    <div class="ttl"><h1>Jom Camping</h1><p>Plan trip dengan geng: siapa bawa apa, makan apa, dan siapa hutang siapa.</p></div>
+  </div>
+  <div class="wrap hbody">
+    <div class="acts2">
+      <button class="btn pri" id="goCreate" type="button">+ Buat trip</button>
+      <button class="btn dark" id="goJoin" type="button">Join trip</button>
+    </div>
+    <div class="ro" id="demoBar" hidden></div>
+    <div class="card install" id="installBox" hidden><div class="grow"><b>Pasang Jom Camping</b><div class="mut sm">Buka terus dari skrin utama, macam app biasa. Jalan walaupun tiada line di tapak camping.</div></div><button class="btn pri" type="button" id="installBtn">Pasang</button><button class="x" type="button" id="installX" aria-label="Tutup">×</button></div>
+    <form class="card joinbox" id="joinForm" hidden autocomplete="off">
+      <h3>Join dengan kod atau link</h3>
+      <div class="mut sm">Minta kod 6 huruf atau link daripada kawan, atau scan QR mereka guna kamera telefon.</div>
+      <div class="row"><input id="joinCode" class="grow" placeholder="cth. K7M2QX" maxlength="200" aria-label="Kod trip atau link"><button class="btn pri" type="submit">Join</button></div>
+      <div class="sm" id="joinMsg" style="color:var(--warn)"></div>
+    </form>
+    <div class="row" style="justify-content:space-between;margin-top:8px"><h2>Trip saya</h2><span class="mut sm" id="tripCount"></span></div>
+    <div class="trips" id="tripList"><div class="load">Memuatkan…</div></div>
+  </div>
+</section>
+
+<section id="pCreate" hidden>
+  <div class="wrap">
+    <div class="pagehead"><button class="back" type="button" data-home aria-label="Kembali">←</button><h2>Trip baru</h2></div>
+    <form class="form" id="createForm" autocomplete="off">
+      <div class="card" style="overflow:hidden;height:120px" id="cPreview"></div>
+      <label>Nama trip<input id="cName" required maxlength="50" placeholder="cth. Camping Sungai Lembing"></label>
+      <label>Lokasi<input id="cPlace" maxlength="60" placeholder="cth. Hulu Langat"></label>
+      <div class="g2">
+        <label>Tarikh pergi<input id="cStart" type="date"></label>
+        <label>Tarikh balik<input id="cEnd" type="date"></label>
+      </div>
+      <div><div class="lbl">Suasana</div><div class="themes" id="cThemes"></div></div>
+      <label>Nama awak<input id="cMe" required maxlength="24" placeholder="Nama panggilan"></label>
+      <div class="card starter">
+        <div class="row" style="justify-content:space-between"><h2 style="font-size:17px">Barang asas</h2><span class="mut sm" id="cCount"></span></div>
+        <div class="mut sm">Kami dah letak barang yang biasa dibawa. Tekan untuk buang, atau tambah barang lain. Boleh ubah lagi lepas trip dibuat.</div>
+        <div id="cStarter"></div>
+        <div class="row"><input id="cExtra" class="grow" placeholder="Tambah barang lain" maxlength="60" aria-label="Tambah barang lain"><button class="btn" type="button" id="cExtraAdd">Tambah</button></div>
+      </div>
+      <div class="stick"><button class="btn pri" type="submit" id="cSubmit">Buat trip &amp; dapatkan link</button></div>
+    </form>
+  </div>
+</section>
+
+<section id="pJoin" hidden>
+  <div class="thead" id="jHead"></div>
+  <div class="wrap" style="padding-top:18px;padding-bottom:60px;display:grid;gap:14px" id="jBody"></div>
+</section>
+
+<section id="pTrip" hidden>
+  <header class="thead" id="tHead"></header>
+  <div class="wrap"><div class="stats" id="tStats"></div></div>
+  <div class="wrap tabs">
+    <div id="tabBarang">
+      <div class="seg"><button type="button" data-seg="kongsi" aria-pressed="true">Barang kongsi</button><button type="button" data-seg="beg" aria-pressed="false">Beg saya</button></div>
+      <div id="segKongsi">
+        <form class="add" id="addItem" autocomplete="off">
+          <input id="aiName" placeholder="Tambah barang kongsi…" maxlength="60" aria-label="Nama barang" required>
+          <button class="btn pri" type="submit">Tambah</button>
+          <select id="aiCat" class="cat" aria-label="Kategori"></select>
+        </form>
+        <div class="chips" id="itemFilters"></div>
+        <div id="itemList"></div>
+      </div>
+      <div id="segBeg" hidden>
+        <div class="mut sm" style="margin:-2px 4px 10px">Senarai peribadi untuk beg awak sendiri. Orang lain tak nampak.</div>
+        <form class="add" id="addBag" autocomplete="off">
+          <input id="abName" placeholder="Tambah ke beg saya…" maxlength="60" aria-label="Barang peribadi" required>
+          <button class="btn pri" type="submit">Tambah</button>
+        </form>
+        <div id="bagList"></div>
+        <div class="grp"><h3>Cadangan</h3><div class="chips" id="bagSug"></div></div>
+      </div>
+    </div>
+    <div id="tabMenu" hidden>
+      <div class="days" id="dayBar"></div>
+      <div id="menuBody"></div>
+    </div>
+    <div id="tabCampers" hidden>
+      <div class="camp" id="campList"></div>
+      <div class="sect">
+        <div class="row"><h2>Kongsi belanja</h2><button class="btn pri" type="button" id="addExp">+ Belanja</button></div>
+        <div id="money"></div>
+      </div>
+      <div class="sect">
+        <h2 style="margin-bottom:10px">Ajak kawan</h2>
+        <div class="card share" id="shareCard"></div>
+      </div>
+      <div class="sect row">
+        <button class="btn ghost grow" type="button" id="editTrip">Edit trip</button>
+        <button class="btn ghost grow" type="button" id="copyWa">Copy ringkasan WhatsApp</button>
+      </div>
+      <div class="row" style="justify-content:center;margin-top:16px"><button class="btn del" type="button" id="leaveTrip">Keluar dari trip ni</button></div>
+    </div>
+  </div>
+  <nav class="dock" role="tablist" aria-label="Bahagian trip">
+    <button type="button" role="tab" data-tab="Barang" aria-selected="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0v11a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/><path d="M9 14h6v4H9z"/></svg><span>Barang</span></button>
+    <button type="button" role="tab" data-tab="Menu" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11h18v2a7 7 0 0 1-7 7h-4a7 7 0 0 1-7-7z"/><path d="M8 7c0-1.5 1-1.5 1-3M12 7c0-1.5 1-1.5 1-3M16 7c0-1.5 1-1.5 1-3"/></svg><span>Menu</span></button>
+    <button type="button" role="tab" data-tab="Campers" aria-selected="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 3v17M9 20l3-6 3 6"/></svg><span>Campers</span></button>
+  </nav>
+</section>
+</div>
+
+<dialog id="sheet"><form class="sh" id="sheetForm" method="dialog" autocomplete="off"></form></dialog>
+<div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn">Undo</button></div>
+
+<script src="qrcode.js"></script>
+<script type="module" src="app.js"></script>
+</body>
+</html>

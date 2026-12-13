@@ -1,0 +1,61 @@
+# Jom Camping ⛺
+
+App untuk plan trip camping dengan geng. Jalan di telefon dan desktop, dan boleh dipasang macam app biasa (PWA).
+
+- **Trip saya**: senarai semua trip awak. Buat trip baru, atau join trip kawan guna link, kod 6 huruf atau QR.
+- **Barang**: barang kongsi (barang asas dah siap disenaraikan, boleh buang atau tambah) dan siapa bawa. **Beg saya** untuk senarai peribadi.
+- **Menu**: makan apa hari apa, siapa masak, bahan dan siapa beli. Ada senarai semua bahan untuk shopping.
+- **Campers**: semua orang dan tugas masing-masing, kongsi belanja (siapa kena bayar siapa), QR untuk ajak kawan, dan copy ringkasan untuk WhatsApp.
+- **Jalan tanpa line**: app dan data trip disimpan dalam peranti. Perubahan masa offline akan sync bila ada signal.
+
+Tiada build step. Semua fail statik, jadi boleh di-host terus di GitHub Pages.
+
+## 1. Hidupkan GitHub Pages
+
+Settings → Pages → Source: **Deploy from a branch** → Branch: `main`, folder `/ (root)` → Save.
+
+Dalam 1–2 minit app boleh dibuka di `https://<username>.github.io/<nama-repo>/`.
+
+Selagi Firebase belum disetup, app berjalan dalam **mod demo**: semua jalan, tapi data cuma disimpan dalam peranti tu sahaja.
+
+## 2. Setup Firebase supaya geng boleh kongsi (percuma, ~5 minit)
+
+1. Pergi ke https://console.firebase.google.com → **Create a project** (Google Analytics tak perlu).
+2. **Build → Authentication → Get started → Sign-in method → Anonymous → Enable**.
+   Kawan tak perlu daftar atau login. Setiap peranti dapat ID tanpa nama secara automatik.
+3. **Build → Firestore Database → Create database** → pilih lokasi `asia-southeast1 (Singapore)` → **Start in production mode**.
+4. Dalam Firestore, buka tab **Rules**. Gantikan semua isi dengan kandungan fail [`firestore.rules`](firestore.rules), kemudian tekan **Publish**.
+5. **Project settings** (ikon gear) → **Your apps** → ikon **Web `</>`** → beri nama → **Register app**. Copy objek `firebaseConfig`.
+6. Dalam repo ni, edit [`config.js`](config.js) dan tampal nilai-nilai tu. Commit.
+7. **Authentication → Settings → Authorized domains → Add domain** → `<username>.github.io`.
+
+Siap. Buka app, buat trip, dan share link atau QR kepada geng.
+
+> Nilai dalam `config.js` memang dibuat untuk dipaparkan dalam browser. Yang mengawal akses ialah `firestore.rules`: trip cuma boleh dibuka oleh orang yang tahu kodnya, tiada sesiapa boleh senaraikan semua trip, dan senarai "Beg saya" cuma boleh dibaca oleh peranti tu sendiri.
+
+## Pasang di telefon
+
+- **Android (Chrome)**: buka app → tekan **Pasang** pada page utama, atau menu ⋮ → *Install app*.
+- **iPhone (Safari)**: Share → **Add to Home Screen**.
+- **Desktop (Chrome/Edge)**: ikon pasang di address bar.
+
+## Fail
+
+| Fail | Isi |
+|---|---|
+| `index.html`, `styles.css` | Paparan |
+| `app.js` | Logik app (trip, barang, menu, campers, belanja) |
+| `db.js` | Lapisan data: Firestore, atau storan dalam peranti untuk mod demo |
+| `config.js` | Config Firebase awak |
+| `firestore.rules` | Peraturan keselamatan Firestore |
+| `sw.js`, `manifest.webmanifest`, `icons/` | PWA: boleh dipasang dan jalan offline |
+| `qrcode.js` | Penjana QR (qrcode-generator, MIT, © Kazuhiko Arase) |
+
+Bila ubah fail, naikkan `VERSION` dalam `sw.js` supaya telefon yang dah pasang dapat versi baru.
+
+## Cuba di komputer sendiri
+
+```
+python3 -m http.server 8000
+```
+Kemudian buka http://localhost:8000
