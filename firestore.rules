@@ -35,8 +35,8 @@ service cloud.firestore {
         allow delete: if signedIn() && (cid == me() || isOwner(code) || (resource.data.uid == '' && isMember(code)));
       }
       match /{sub}/{id} {
-        allow read: if signedIn() && sub in ['items', 'meals', 'expenses'];
-        allow write: if signedIn() && sub in ['items', 'meals', 'expenses'] && (isMember(code) || isOwner(code));
+        allow read: if signedIn() && sub in ['items', 'meals', 'expenses', 'plan'];
+        allow write: if signedIn() && sub in ['items', 'meals', 'expenses', 'plan'] && (isMember(code) || isOwner(code));
       }
       // Group chat: only people in the trip can read or post. Own messages can be deleted;
       // the leader can delete any (used when the whole trip is deleted).

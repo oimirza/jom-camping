@@ -6,7 +6,7 @@
 - Data & login: Firebase projek `jom-camping` (Firestore + login Google wajib). Config dalam `config.js`, peraturan dalam `firestore.rules` (perlu ditampal & Publish manual dalam Firebase console bila berubah).
 
 ## Fail
-- `app.js` — semua logik: login, pilih nama (sekali lepas sign up), trip saya, profile (`#me`, `#u-UID`) + pencapaian, buat/join trip (`#trip-XXXXXX`, `#new`), tab Barang / Menu / Campers / Chat, belanja, QR, bottom sheets.
+- `app.js` — semua logik: login, pilih nama (sekali lepas sign up), trip saya, profile (`#me`, `#u-UID`) + pencapaian, buat/join trip (`#trip-XXXXXX`, `#new`), tab Barang / Menu / Plan / Campers / Chat, belanja, QR, bottom sheets.
 - `i18n.js` — teks UI English + Melayu, senarai barang asas & cadangan beg ikut bahasa.
 - `db.js` — lapisan data. Firestore bila `config.js` ada `apiKey`; kalau kosong, mod demo (localStorage + login olok-olok "Demo N").
 - `index.html`, `styles.css` — paparan. `sw.js` — service worker. `qrcode.js` — penjana QR (vendored).
@@ -14,7 +14,7 @@
 ## Model data (Firestore)
 - `trips/{code}` {name, place, start, end, days, owner(uid), ts}
 - `trips/{code}/campers/{id}` — id = uid untuk camper berakaun; `uid:''` untuk camper "nama sahaja"
-- `trips/{code}/items|meals|expenses/{id}`
+- `trips/{code}/items|meals|expenses|plan/{id}` — `plan` = jadual (tab Plan): aktiviti {day, time 'HH:MM', ico, title, note, ts}; waktu makan yang diubah/dilangkau disimpan sebagai `plan/meal-<day>-<slot>` {day, slot, time, skip}. Waktu makan lalai: 08:00, 13:00, 16:30, 19:30, 22:30.
 - `profiles/{uid}` {name, photo, usePhoto, named, show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.
 - `profiles/{uid}/trips/{code}` — senarai kod trip seseorang, private (cuma tuannya baca)
 - `trips/{code}/messages/{id}` {uid, name, text, img?, ts} — group chat, cuma ahli trip. `img` = gambar JPEG kecil (data URL, < 700 KB) disimpan terus dalam mesej sebab pelan Spark tiada Storage; `text` jadi "📷" kalau tiada caption.

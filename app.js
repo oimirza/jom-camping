@@ -49,7 +49,7 @@ function scene(tents,id){
 /* ---------- state ---------- */
 let db=null,auth=null,me=null /* {uid,name,photo} from Google */,profile=null,profileChecked=false,ready=false;
 let myTrips=new Map(),tripsReady=false;      // code -> {ts}
-let code=null,trip=null,items=new Map(),meals=new Map(),campers=new Map(),exps=new Map(),bag=new Map(),msgs=new Map(),camperId=null;
+let code=null,trip=null,items=new Map(),meals=new Map(),campers=new Map(),exps=new Map(),bag=new Map(),msgs=new Map(),plan=new Map(),camperId=null;
 let tab='Barang',seg='kongsi',filter='all',day=1,unsubs=[],userUnsubs=[],chatUnsub=null,pendingShare=false;
 let cSel=new Set(),cExtra=[],cInit=false;
 
@@ -395,7 +395,7 @@ $('createForm').addEventListener('submit',async e=>{e.preventDefault();if(!guard
 });
 
 /* ---------- open / join trip ---------- */
-function closeTrip(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];stopChat();code=null;trip=null;items=new Map();meals=new Map();campers=new Map();exps=new Map();bag=new Map();camperId=null}
+function closeTrip(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];stopChat();code=null;trip=null;items=new Map();meals=new Map();campers=new Map();exps=new Map();bag=new Map();plan=new Map();camperId=null}
 let loadTimer;
 function openTrip(c){
   if(code===c&&trip){if($('pTrip').hidden&&$('pJoin').hidden)show(camperId?'pTrip':'pJoin');return}
@@ -424,8 +424,9 @@ function openTrip(c){
   const coll=(p,setter,after)=>unsubs.push(db.collection(tp(p)).onSnapshot(s=>{setter(new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}])));after()},()=>{}));
   coll('campers',m=>campers=m,()=>{gotCampers=true;decide()});
   coll('items',m=>items=m,()=>{renderItems();renderStats()});
-  coll('meals',m=>meals=m,()=>{renderMenu();renderStats();renderCampers()});
+  coll('meals',m=>meals=m,()=>{renderMenu();renderStats();renderCampers();renderPlan()});
   coll('expenses',m=>exps=m,renderMoney);
+  coll('plan',m=>plan=m,renderPlan);
   unsubs.push(db.collection(bagPath()).onSnapshot(s=>{bag=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));renderBag()},()=>{}));
 }
 let peeking=false;
@@ -465,7 +466,7 @@ $('jBody').addEventListener('click',e=>{
 const freeColor=()=>{const used=new Set([...campers.values()].map(c=>c.color));return COLORS.find(x=>!used.has(x))||COLORS[campers.size%COLORS.length]};
 
 /* ---------- trip render ---------- */
-function renderAll(){if(!trip)return;if(!$('pJoin').hidden){renderJoin();return}renderHead();renderStats();renderItems();renderBag();renderMenu();renderCampers();renderMoney();renderShare();renderChat()}
+function renderAll(){if(!trip)return;if(!$('pJoin').hidden){renderJoin();return}renderHead();renderStats();renderItems();renderBag();renderMenu();renderPlan();renderCampers();renderMoney();renderShare();renderChat()}
 function renderHead(){
   if(!trip||$('pTrip').hidden)return;
   const cs=sortBy(campers,byTs),cd=countdown(trip);
@@ -489,7 +490,7 @@ function renderStats(){
 }
 document.addEventListener('click',e=>{if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
 
-const TABS=['Barang','Menu','Campers','Chat'];
+const TABS=['Barang','Menu','Plan','Campers','Chat'];
 function setTab(x){tab=x;for(const k of TABS)$('tab'+k).hidden=k!==x;
   document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===x));
   document.body.classList.toggle('chatting',x==='Chat'&&!$('pTrip').hidden);
@@ -588,6 +589,72 @@ $('menuBody').addEventListener('click',e=>{const x=e.target;
   else if(x.closest('[data-medit]')){if(needMe())mealSheet(m.id)}
 });
 
+/* ---------- itinerary ---------- */
+// Each day starts with all five meal times. Meal rows can be moved to another time or skipped
+// (stored as plan/meal-<day>-<slot>); anything else is an activity {day,time,ico,title,ts}.
+const MEAL_TIME={breakfast:'08:00',lunch:'13:00',tea:'16:30',dinner:'19:30',supper:'22:30'};
+const MEAL_ICO={breakfast:'🍳',lunch:'🍛',tea:'☕',dinner:'🍲',supper:'🌙'};
+let planDay=1;
+const mealKey=(d,s)=>`meal-${d}-${s}`;
+const planDays=()=>{let n=nDays();plan.forEach(p=>{if(p.day>n)n=p.day});return n};
+const toMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?+m[1]*60+ +m[2]:0};
+const fromMin=n=>{n=Math.max(0,Math.min(23*60+59,Math.round(n/15)*15));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
+const fmtTime=s=>{const n=toMin(s),d=new Date(2000,0,1,Math.floor(n/60),n%60);return d.toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})};
+function planRows(d){
+  const rows=[];
+  for(const s of SLOTS){const o=plan.get(mealKey(d,s));if(o?.skip)continue;
+    rows.push({kind:'meal',slot:s,time:o?.time||MEAL_TIME[s],dishes:mealsSorted().filter(m=>m.day===d&&slotOf(m)===s).map(m=>m.dish)})}
+  for(const p of plan.values())if(p.day===d&&!p.slot)rows.push({kind:'act',...p});
+  return rows.sort((a,b)=>toMin(a.time)-toMin(b.time)||(a.kind==='meal'?-1:1)||byTs(a,b));
+}
+function renderPlan(){
+  if(!trip)return;
+  const n=planDays();if(planDay>n)planDay=1;
+  $('planDays').innerHTML=Array.from({length:n},(_,k)=>`<button type="button" class="chip" data-pday="${k+1}" aria-pressed="${planDay===k+1}">${esc(t('menu.day',{n:k+1}))}<small>${esc(dayLabel(k+1)||'')}</small></button>`).join('');
+  const rows=planRows(planDay),skipped=SLOTS.filter(s=>plan.get(mealKey(planDay,s))?.skip);
+  const gap=(a,b)=>`<button type="button" class="pgap" data-padd="${fromMin(a==null?toMin(rows[0]?.time)-60:b==null?toMin(a)+60:(toMin(a)+toMin(b))/2)}" aria-label="${esc(t('plan.add'))}"><span>+</span></button>`;
+  let h='<div class="tl">'+gap(null,rows[0]?.time);
+  rows.forEach((r,i)=>{
+    h+=r.kind==='meal'
+      ?`<button type="button" class="prow meal" data-pmeal="${r.slot}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${MEAL_ICO[r.slot]}</span><span class="ptx"><b>${esc(slotL(r.slot))}</b><span class="sm ${r.dishes.length?'':'mut'}">${r.dishes.length?esc(r.dishes.join(', ')):esc(t('menu.noMeal'))}</span></span></button>`
+      :`<button type="button" class="prow" data-pact="${esc(r.id)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${esc(r.ico||'📍')}</span><span class="ptx"><b>${esc(r.title)}</b>${r.note?`<span class="sm mut">${esc(r.note)}</span>`:''}</span></button>`;
+    h+=gap(r.time,rows[i+1]?.time)});
+  h+='</div>';
+  if(skipped.length)h+=`<div class="mut sm" style="margin:6px 4px">${esc(t('plan.skipped'))} ${skipped.map(s=>`<button type="button" class="mini lite" data-punskip="${s}">${MEAL_ICO[s]} ${esc(slotL(s))}</button>`).join(' ')}</div>`;
+  $('planBody').innerHTML=h;
+}
+$('planDays').addEventListener('click',e=>{const b=e.target.closest('[data-pday]');if(!b)return;planDay=+b.dataset.pday;renderPlan()});
+$('planBody').addEventListener('click',e=>{const x=e.target;
+  const a=x.closest('[data-padd]');if(a){if(guard()&&needMe())actSheet(null,a.dataset.padd);return}
+  const m=x.closest('[data-pmeal]');if(m){if(guard()&&needMe())mealTimeSheet(m.dataset.pmeal);return}
+  const p=x.closest('[data-pact]');if(p){if(guard()&&needMe())actSheet(p.dataset.pact);return}
+  const u=x.closest('[data-punskip]');if(u){if(!guard()||!needMe())return;const k=mealKey(planDay,u.dataset.punskip),o=plan.get(k)||{};savePlan({...o,id:k,day:planDay,slot:u.dataset.punskip,time:o.time||MEAL_TIME[u.dataset.punskip],skip:false})}
+});
+function savePlan(p){plan.set(p.id,p);renderPlan();const {id,...d}=p;return put(tp('plan/'+id),d)}
+function mealTimeSheet(s){const k=mealKey(planDay,s),o=plan.get(k),cur=o?.time||MEAL_TIME[s];
+  openSheet(`<h2>${MEAL_ICO[s]} ${esc(slotL(s))}</h2><div class="mut sm" style="margin-top:-6px">${esc(t('menu.day',{n:planDay}))}${dayLabel(planDay)?' · '+esc(dayLabel(planDay)):''}</div>
+   <label>${esc(t('plan.time'))}<input type="time" id="sTime" value="${esc(cur)}" required step="900"></label>
+   <button type="button" class="btn ghost" id="sMenu">${esc(t('plan.toMenu'))}</button>
+   ${foot(t('plan.skip'))}`,
+   ()=>{if(!guard())return false;const tm=sv('sTime');if(!tm)return false;savePlan({id:k,day:planDay,slot:s,time:tm,skip:false})});
+  $('sDel').onclick=()=>{if(!guard())return;$('sheet').close();savePlan({id:k,day:planDay,slot:s,time:cur,skip:true})};
+  $('sMenu').onclick=()=>{$('sheet').close();day=planDay;setTab('Menu');renderMenu()};
+}
+function actSheet(id,time){const p=id?plan.get(id):null,n=planDays();
+  const ideas=t('plan.ideas').split('|').map(x=>{const [ico,...w]=x.split(' ');return {ico,title:w.join(' ')}});
+  openSheet(`<h2>${esc(t(p?'plan.edit':'plan.new'))}</h2>
+   ${p?'':`<div class="chips" id="sIdeas">${ideas.map((x,i)=>`<button type="button" class="chip sug" data-idea="${i}">${esc(x.ico)} ${esc(x.title)}</button>`).join('')}</div>`}
+   <div class="pact"><input id="sIco" maxlength="4" value="${esc(p?.ico||'📍')}" aria-label="${esc(t('plan.icon'))}"><input id="sTitle" required maxlength="60" value="${esc(p?.title||'')}" placeholder="${esc(t('plan.titlePh'))}"></div>
+   <div class="g2"><label>${esc(t('meal.day'))}<select id="sDay">${Array.from({length:n},(_,k)=>`<option value="${k+1}" ${(p?p.day:planDay)===k+1?'selected':''}>${esc(t('menu.day',{n:k+1}))}${dayLabel(k+1)?' · '+esc(dayLabel(k+1)):''}</option>`).join('')}</select></label>
+   <label>${esc(t('plan.time'))}<input type="time" id="sTime" value="${esc(p?.time||time||'10:00')}" required step="900"></label></div>
+   <label>${esc(t('plan.note'))}<input id="sNote" maxlength="120" value="${esc(p?.note||'')}" placeholder="${esc(t('plan.notePh'))}"></label>
+   ${foot(p?t('plan.del'):'')}`,
+   ()=>{if(!guard())return false;const title=sv('sTitle'),tm=sv('sTime');if(!title||!tm)return false;const d=+sv('sDay');planDay=d;
+     savePlan({id:p?p.id:uid(),day:d,time:tm,ico:sv('sIco').slice(0,4)||'📍',title,note:sv('sNote'),ts:p?p.ts:Date.now()})});
+  const ib=$('sIdeas');if(ib)ib.onclick=e=>{const b=e.target.closest('[data-idea]');if(!b)return;const x=ideas[+b.dataset.idea];$('sIco').value=x.ico;$('sTitle').value=x.title;$('sTitle').focus()};
+  if(p)$('sDel').onclick=()=>{if(!guard())return;$('sheet').close();plan.delete(p.id);renderPlan();del(tp('plan/'+p.id));flash(t('item.deleted',{name:p.title}),()=>savePlan(p))};
+}
+
 /* ---------- campers & money ---------- */
 function tasksOf(id){return {its:sortBy(items,byTs).filter(i=>i.who?.includes(id)),ck:mealsSorted().filter(m=>m.cook?.includes(id)),by:allIng().filter(g=>g.who===id)}}
 function renderCampers(){
@@ -645,7 +712,7 @@ $('leaveTrip').addEventListener('click',()=>{
 function deleteTrip(){
   const c=code,ops=[];
   for(const x of campers.values())if(x.uid)ops.push([`profiles/${x.uid}/trips/${c}`,null]);
-  for(const [col,m] of [['items',items],['meals',meals],['expenses',exps],['messages',msgs]])for(const id of m.keys())ops.push([`trips/${c}/${col}/${id}`,null]);
+  for(const [col,m] of [['items',items],['meals',meals],['expenses',exps],['plan',plan],['messages',msgs]])for(const id of m.keys())ops.push([`trips/${c}/${col}/${id}`,null]);
   for(const id of campers.keys())if(id!==me.uid)ops.push([`trips/${c}/campers/${id}`,null]);
   ops.push([`trips/${c}/campers/${me.uid}`,null],['trips/'+c,null]);
   db.batch(ops,onErr);tripCache.delete(c);location.hash='';flash(t('trip.deleted'));
