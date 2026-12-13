@@ -760,6 +760,9 @@ function renderChat(){
     h+=`<div class="msg${mine?' mine':''}">${!mine&&lastU!==m.uid?`<div class="mn">${campers.has(m.uid)?av(m.uid):avatar(nm,'#888','')}<b class="clip">${esc(nm)}</b></div>`:''}<div class="bub${pic?' pic':''}"${mine?` data-msg="${esc(m.id)}" role="button" tabindex="0"`:''}>${pic?`<img class="cimg" src="${esc(pic)}" alt="${esc(t('chat.photo'))}" data-pic="${esc(m.id)}" loading="lazy">`:''}${m.text&&m.text!==PHOTO_TEXT?`<span class="ctx">${esc(m.text)}</span>`:''}<span class="mt">${esc(tm)}</span></div></div>`;
     lastU=m.uid}
   box.innerHTML=h||`<div class="card empty">${esc(t('chat.empty'))}</div>`;
+  // photos get their height only once loaded: keep the chat pinned to the newest message meanwhile
+  box.querySelectorAll('img').forEach(im=>{if(!im.complete)im.addEventListener('load',()=>{
+    if(tab==='Chat'&&window.innerHeight+window.scrollY>=document.body.scrollHeight-im.offsetHeight-200)window.scrollTo(0,document.body.scrollHeight)},{once:true})});
   const last=list.length?list[list.length-1].ts||0:0;
   const lastMine=list.length&&list[list.length-1].uid===me.uid,grew=list.length!==chatShown;chatShown=list.length;
   if(tab==='Chat'){if(last>ls.get(seenKey(),0))ls.set(seenKey(),last);if(near||(grew&&lastMine)||chatFirst){chatFirst=false;requestAnimationFrame(()=>window.scrollTo(0,document.body.scrollHeight))}}
