@@ -8,7 +8,7 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v==null?d:JSON.par
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const newCode=()=>Array.from({length:6},()=>ABC[Math.floor(Math.random()*ABC.length)]).join('');
-const COLORS=['#7cf2b1','#6ab8ff','#ff7ad9','#b79bff','#ffd25a','#ff8a5c','#4fe0e0','#c6f432','#ff5c8a','#9fb4ff'];
+const COLORS=['#e07a5f','#3d8bbf','#f2b84b','#8e6cb8','#2a9d8f','#d1495b','#6a994e','#4f6d9a','#c97b2a','#b5838d'];
 // Categories and meal times are stored as fixed keys so only their labels change language.
 const CATS=['common','kitchen','food','other'];
 const OLD_CAT={'Kongsi / common area':'common','Dapur & masak':'kitchen','Makanan & minuman':'food','Lain-lain':'other'};
@@ -27,29 +27,22 @@ const BADGES=[
 const badge=id=>BADGES.find(b=>b.id===id);
 
 /* ---------- scene: every camper is a tent ---------- */
-// Hero art: glowing topographic contour lines on black, with the campers' tents and a fire.
-// The contour shape is seeded from the id + tents, so every trip gets its own "map".
+// Hero art: a sunny valley with layered green hills, pines, the campers' tents and a fire.
 let sceneN=0; // unique gradient ids: the same trip can be drawn on a hidden page too
 function scene(tents,id){
-  const g='g'+(++sceneN),n=Math.min(tents.length,9),pos=[150,250,95,305,55,345,120,280,20];
-  let h=2166136261;for(const ch of String(id)+tents.join(''))h=Math.imul(h^ch.charCodeAt(0),16777619);
-  const rnd=()=>((h=Math.imul(h^(h>>>15),2246822507)^Math.imul(h^(h>>>13),3266489909))>>>0)/4294967296;
-  const cx=90+rnd()*220,cy=40+rnd()*50,ph=[rnd()*6.3,rnd()*6.3,rnd()*6.3],amp=[.16+rnd()*.12,.08+rnd()*.08,.05+rnd()*.05];
-  const ring=r=>{let d='';for(let i=0;i<=48;i++){const a=i/48*Math.PI*2,k=1+amp[0]*Math.sin(2*a+ph[0])+amp[1]*Math.sin(3*a+ph[1])+amp[2]*Math.sin(5*a+ph[2]);
-    d+=(i?'L':'M')+(cx+Math.cos(a)*r*k*1.6).toFixed(1)+' '+(cy+Math.sin(a)*r*k).toFixed(1)}return d+'Z'};
-  const rings=Array.from({length:11},(_,i)=>`<path d="${ring(8+i*13)}" opacity="${(1-i*.07).toFixed(2)}"/>`).join('');
-  const tent=(x,c,k)=>`<g transform="translate(${x} 132) scale(${k%2?0.82:1})"><path d="M-17 0 L0-27 L17 0Z" fill="${esc(c)}"/><path d="M0-27 L-5 0 H5Z" fill="rgba(0,0,0,.4)"/></g>`;
+  const g='g'+(++sceneN),pos=[150,250,95,305,55,345,120,280,20],n=Math.min(tents.length,9);
+  const tent=(x,c,k)=>`<g transform="translate(${x} 128) scale(${k%2?0.82:1})"><path d="M-17 0 L0-27 L17 0Z" fill="${esc(c)}"/><path d="M0-27 L-5 0 H5Z" fill="rgba(0,0,0,.3)"/></g>`;
+  const pine=(x,y,h)=>`<path d="M${x} ${y} l${h*.32}-${h} ${h*.32} ${h}z"/>`;
   return `<svg class="scene" viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true">
-  <defs><linearGradient id="${g}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7cf2b1"/><stop offset=".35" stop-color="#6ab8ff"/><stop offset=".7" stop-color="#ff7ad9"/><stop offset="1" stop-color="#b79bff"/></linearGradient>
-  <radialGradient id="${g}a"><stop offset="0" stop-color="#6ab8ff" stop-opacity=".55"/><stop offset="1" stop-color="#6ab8ff" stop-opacity="0"/></radialGradient>
-  <radialGradient id="${g}b"><stop offset="0" stop-color="#ff7ad9" stop-opacity=".45"/><stop offset="1" stop-color="#ff7ad9" stop-opacity="0"/></radialGradient>
-  <linearGradient id="${g}f" x1="0" y1="0" x2="0" y2="1"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".85"/></linearGradient></defs>
-  <rect width="400" height="140" fill="#050505"/>
-  <circle cx="${cx.toFixed(0)}" cy="${cy.toFixed(0)}" r="120" fill="url(#${g}a)"/><circle cx="${(400-cx).toFixed(0)}" cy="${(cy+50).toFixed(0)}" r="110" fill="url(#${g}b)"/>
-  <g class="topo" fill="none" stroke="url(#${g}s)" stroke-width="1.4">${rings}</g>
-  <rect width="400" height="140" fill="url(#${g}f)"/>
+  <defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe9d8"/><stop offset="1" stop-color="#f1f8ee"/></linearGradient></defs>
+  <rect width="400" height="140" fill="url(#${g})"/><circle cx="322" cy="32" r="14" fill="#ffe08a"/>
+  <path d="M0 90 L52 58 L92 80 L148 34 L200 82 L246 54 L296 86 L344 46 L400 78 V140 H0Z" fill="#9cc9a4"/>
+  <path d="M0 104 Q70 82 140 100 T270 94 T400 92 V140 H0Z" fill="#5c9e6e"/>
+  <path d="M0 118 Q90 104 190 114 T400 110 V140 H0Z" fill="#2f7d4f"/>
+  <path d="M0 130 Q100 122 200 128 T400 126 V140 H0Z" fill="#1d5a37"/>
+  <g fill="#1d5a37">${pine(6,124,30)}${pine(26,126,22)}${pine(364,122,34)}${pine(388,124,24)}${pine(342,126,20)}</g>
   ${tents.slice(0,n).map((c,i)=>tent(pos[i],c,i)).join('')}
-  <g transform="translate(200 134)"><path d="M-9 0 L9-3 M-9-3 L9 0" stroke="#6b4a2f" stroke-width="3" stroke-linecap="round"/><path d="M0-20 C7-12 6-6 0-3 C-6-6-7-12 0-20Z" fill="#ff7a3d"/><path d="M0-12 C3-8 3-5 0-4 C-3-5-3-8 0-12Z" fill="#ffe27a"/></g>
+  <g transform="translate(200 131)"><path d="M-9 0 L9-3 M-9-3 L9 0" stroke="#5a3a22" stroke-width="3" stroke-linecap="round"/><path d="M0-20 C7-12 6-6 0-3 C-6-6-7-12 0-20Z" fill="#ff7a2a"/><path d="M0-12 C3-8 3-5 0-4 C-3-5-3-8 0-12Z" fill="#ffd25a"/></g>
   </svg>`;
 }
 
