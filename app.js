@@ -182,8 +182,7 @@ const myName=()=>(profile?.name||me?.name||'Camper').slice(0,NAME_MAX);
 // Profile picture: 'google' (Google photo), 'custom' (uploaded, kept small on the profile) or 'none' (initial letter).
 const photoMode=p=>p?.photoMode||(p?.usePhoto===false?'none':'google');
 const myPhoto=()=>profile?.photo||'';
-function drawMe(){$('meBtn').innerHTML=me?avatar(myName(),COLORS[0],myPhoto(),1):''}
-$('meBtn').addEventListener('click',()=>{location.hash='me'});
+function drawMe(){} // profile lives in the bottom tab bar only
 // Change my name / photo everywhere: profile + my camper entry in each trip I am in.
 function updateMe(patch,quiet){
   const p={...(profile||{}),...patch},mode=photoMode(p);
