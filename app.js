@@ -473,7 +473,8 @@ function renderHead(){
   const maps=trip.place?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a>`:'';
   $('tHead').innerHTML=`${scene(cs.map(c=>c.color),'trip')}<div class="in">
     <div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button>
-      <button class="ibtn txt" type="button" id="hShare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg>${esc(t('trip.invite'))}</button></div>
+      <div class="row" style="gap:8px;flex-wrap:nowrap">${trip.start?`<button class="ibtn" type="button" id="hCal" aria-label="${esc(t('cal.add'))}" title="${esc(t('cal.add'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button>`:''}
+      <button class="ibtn txt" type="button" id="hShare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg>${esc(t('trip.invite'))}</button></div></div>
     <div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${dateLine(trip)?`<span>${esc(dateLine(trip))}</span>`:''}${maps}${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
 }
@@ -488,7 +489,7 @@ function renderStats(){
       <div class="stat"><b>${planned}</b><span>${esc(t('stat.meals',{a:ingHas,b:ing.length}))}</span>${bar(ingHas,ing.length)}</div>
       <div class="stat"><b>${campers.size}</b><span>${esc(t('stat.campers'))}</span></div>`;
 }
-document.addEventListener('click',e=>{if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
+document.addEventListener('click',e=>{if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#hCal'))calSheet();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
 
 const TABS=['Barang','Menu','Plan','Campers','Chat'];
 function setTab(x){tab=x;for(const k of TABS)$('tab'+k).hidden=k!==x;
@@ -902,6 +903,35 @@ function tripSheet(){const tr=trip;
    <label>${esc(t('ts.days'))}<input id="sTD" type="number" min="1" max="14" value="${esc(tr.days||3)}"></label>${foot('')}`,
    ()=>{if(!guard())return false;const name=sv('sTN');if(!name)return false;const s=sv('sTS');let e=sv('sTE');if(s&&(!e||e<s))e=s;
      const nt={...trip,name,place:sv('sTP'),start:s,end:e,checkin:sv('sTI'),checkout:sv('sTO'),days:Math.min(14,Math.max(1,+sv('sTD')||3))};trip=nt;renderAll();put('trips/'+code,nt)});
+}
+/* ---------- add to calendar ---------- */
+// One event for the whole trip: from check-in to check-out when set, otherwise all-day.
+// Times are local ("floating"), so the calendar shows them as written.
+function calEvent(){
+  const ymd=s=>s.replace(/-/g,''),hm=s=>s.replace(':','')+'00',end=trip.end||trip.start;
+  const nextDay=s=>{const d=parseD(s);d.setDate(d.getDate()+1);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
+  const timed=!!(trip.checkin&&trip.checkout);
+  return {timed,from:timed?ymd(trip.start)+'T'+hm(trip.checkin):ymd(trip.start),to:timed?ymd(end)+'T'+hm(trip.checkout):nextDay(end),
+    title:'⛺ '+trip.name,place:trip.place||'',details:t('cal.details',{link:tripLink()})};
+}
+function calSheet(){if(!trip?.start)return;const ev=calEvent();
+  const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.title)+'&dates='+ev.from+'/'+ev.to
+    +(ev.place?'&location='+encodeURIComponent(ev.place):'')+'&details='+encodeURIComponent(ev.details);
+  openSheet(`<h2>${esc(t('cal.add'))}</h2><div class="mut sm" style="margin-top:-6px">${esc(dateLine(trip))}${ev.timed?` · ${esc(t('create.checkin'))} ${esc(fmtTime(trip.checkin))} → ${esc(t('create.checkout'))} ${esc(fmtTime(trip.checkout))}`:''}</div>
+    <a class="btn pri block calbtn" href="${esc(g)}" target="_blank" rel="noopener">${esc(t('cal.google'))}</a>
+    <button type="button" class="btn dark block" id="sIcs">${esc(t('cal.apple'))}</button>
+    <div class="mut sm">${esc(t('cal.note'))}</div>${closeFoot()}`,null);
+  $('sIcs').onclick=()=>{
+    const x=s=>String(s).replace(/\\/g,'\\\\').replace(/[,;]/g,m=>'\\'+m).replace(/\n/g,'\\n');
+    const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
+    const ics=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Jom Camping//EN','CALSCALE:GREGORIAN','BEGIN:VEVENT',
+      'UID:'+code+'@jom-camping','DTSTAMP:'+stamp,
+      (ev.timed?'DTSTART:':'DTSTART;VALUE=DATE:')+ev.from,(ev.timed?'DTEND:':'DTEND;VALUE=DATE:')+ev.to,
+      'SUMMARY:'+x(ev.title),...(ev.place?['LOCATION:'+x(ev.place)]:[]),'DESCRIPTION:'+x(ev.details),'URL:'+tripLink(),
+      'END:VEVENT','END:VCALENDAR'].join('\r\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([ics],{type:'text/calendar;charset=utf-8'}));
+    a.download=(trip.name.replace(/[^\w\s-]/g,'').trim()||'trip')+'.ics';document.body.appendChild(a);a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)};
 }
 function shareSheet(){if(!trip)return;openSheet(`<h2 style="text-align:center">${esc(t('share.sheet',{name:trip.name}))}</h2><div class="share" style="padding:0">${shareHtml()}</div>${closeFoot()}`,null)}
 

@@ -368,3 +368,4 @@ input:focus,select:focus{border-color:var(--acc);outline:0;box-shadow:0 0 0 3px 
 .prow.stay{background:var(--acc);border-color:var(--acc);color:#fff}
 .prow.stay .ptime{color:#fff}
 .prow.stay .pdot{border-color:#fff;background:#fff}
+.calbtn{display:flex;align-items:center;justify-content:center;text-decoration:none}
