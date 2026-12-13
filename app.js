@@ -126,7 +126,8 @@ function route(){
   if(u){openProfile(u[1]);return}
   show('pHome');renderHome();
 }
-window.addEventListener('hashchange',route);
+let inAppNav=0; // hash changes made inside the app; 0 means we were opened straight on this page
+window.addEventListener('hashchange',()=>{inAppNav++;route()});
 document.addEventListener('click',e=>{if(e.target.closest('[data-home]')){if($('sheet').open)$('sheet').close();location.hash=''}
   const mb=e.target.closest('[data-main]');if(mb)location.hash=mb.dataset.main==='me'?'me':''});
 
@@ -199,15 +200,16 @@ function updateMe(patch,quiet){
 
 /* ---------- home ---------- */
 $('homeHero').insertAdjacentHTML('afterbegin',scene(['#e4572e','#f2a541','#2e86ab','#7b2cbf','#17a398'],'home'));
-const tripCache=new Map();
+const tripCache=new Map(),lastMsg=new Map(); // code -> newest chat message {uid, ts}
 async function loadTrip(c){
   if(tripCache.has(c))return tripCache.get(c);
   try{const [s,cs]=await Promise.all([db.doc('trips/'+c).get(),db.collection(`trips/${c}/campers`).get()]);
     const v=s.exists?{...s.data(),code:c,tents:cs.docs.map(d=>d.data().color),campers:cs.docs.map(d=>({id:d.id,...d.data()}))}:{missing:1,code:c};
     tripCache.set(c,v);return v}catch(e){return null}
 }
+const unread=c=>{const m=lastMsg.get(c);return !!m&&m.uid!==me?.uid&&(m.ts||0)>ls.get('camp.seen.'+c,0)};
 function tripCard(c,tr,locked){const cd=tr&&countdown(tr);
-  const inner=`<div class="pic">${scene(tr?.tents||[],'h'+esc(c))}</div>
+  const inner=`<div class="pic">${scene(tr?.tents||[],'h'+esc(c))}${!locked&&unread(c)?`<span class="tdot" title="${esc(t('home.newMsg'))}" aria-label="${esc(t('home.newMsg'))}"></span>`:''}</div>
     <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${locked?`<span class="mut sm lock">🔒 ${esc(t('pr.private'))}</span>`:''}</div>`;
   return locked?`<div class="tcard">${inner}</div>`:`<button type="button" class="tcard" data-open="${esc(c)}">${inner}</button>`}
 async function renderHome(){
@@ -218,6 +220,9 @@ async function renderHome(){
   const draw=()=>{$('tripList').innerHTML=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,tripCache.get(c))).join('')||`<div class="card empty">${esc(t('home.emptyShort'))}</div>`};
   draw();
   await Promise.all(codes.map(loadTrip));
+  draw();
+  // newest chat message of each trip, for the unread dot (one read per trip)
+  await Promise.all(codes.filter(c=>!tripCache.get(c)?.missing).map(async c=>{try{const m=await db.collection(`trips/${c}/messages`).latest('ts');if(m)lastMsg.set(c,{uid:m.uid,ts:m.ts});else lastMsg.delete(c)}catch(e){}}));
   // a trip the leader deleted: drop it from my list
   for(const c of codes)if(tripCache.get(c)?.missing)del(`profiles/${me.uid}/trips/${c}`);
   if(!$('pHome').hidden)draw();
@@ -310,7 +315,7 @@ function badgeSheet(id){const b=badge(id);if(!b)return;const got=prEarned.has(id
     profile={...profile,show:cur};put('profiles/'+me.uid,profile);$('sheet').close();renderProfile(true,profile,null)};
 }
 $('pProfile').addEventListener('click',async e=>{
-  if(e.target.closest('#prBack')){if(history.length>1)history.back();else location.hash='';return}
+  if(e.target.closest('#prBack')){if(inAppNav>0)history.back();else location.hash='';return}
   const bi=e.target.closest('[data-bdg]');if(bi){badgeSheet(bi.dataset.bdg);return}
   if(e.target.closest('#prSet'))settingsSheet();
 });

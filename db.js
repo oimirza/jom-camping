@@ -2,7 +2,7 @@
 // With config.js filled in: Firebase Firestore and Google sign-in.
 // Without it: a local store in this browser with a pretend login (for development).
 // Both expose the same small API:
-//   db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id),
+//   db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id)/latest(field),
 //   db.batch([[path, data | null], ...], onErr)   (null deletes)
 //   auth.onChange(cb), auth.signIn(), auth.signOut()
 import { firebaseConfig } from './config.js';
@@ -35,6 +35,7 @@ function localDB() {
     doc: id => doc(c + '/' + id),
     get: async () => ({ docs: kids(c), metadata: meta }),
     onSnapshot: f => sub(() => f({ docs: kids(c), metadata: meta })),
+    latest: async k => kids(c).map(d => d.data()).sort((a, b) => (b[k] || 0) - (a[k] || 0))[0] || null,
   });
   const batch = async ops => { for (const [p, d] of ops) { if (d === null) delete m[p]; else m[p] = JSON.parse(JSON.stringify(d)); } save(); };
   addEventListener('storage', e => { if (e.key === K) { m = ls.get(K, {}); subs.forEach(f => f()); } });
@@ -84,14 +85,17 @@ export async function initDB() {
         doc: id => doc(p + '/' + id),
         get: async () => wq(await fs.getDocs(r)),
         onSnapshot: (n, e) => fs.onSnapshot(r, s => n(wq(s)), e),
+        latest: async k => { const s = await fs.getDocs(fs.query(r, fs.orderBy(k, 'desc'), fs.limit(1))); return s.empty ? null : s.docs[0].data(); },
       };
     };
     // Writes land in the local cache at once; commit resolves when the server confirms.
+    // Chunks of 450 go one after another, in order: a later chunk (e.g. the trip doc itself)
+    // must not land before an earlier one, or the rules can no longer tell who the leader is.
     const batch = async (ops, onErr) => {
       for (let i = 0; i < ops.length; i += 450) {
         const b = fs.writeBatch(f);
         ops.slice(i, i + 450).forEach(([p, d]) => d === null ? b.delete(fs.doc(f, p)) : b.set(fs.doc(f, p), d));
-        b.commit().catch(e => onErr && onErr(e));
+        try { await b.commit(); } catch (e) { if (onErr) onErr(e); return; }
       }
     };
     const provider = new A.GoogleAuthProvider();
