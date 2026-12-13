@@ -3,7 +3,8 @@
 // Without it: a local store in this browser with a pretend login (for development).
 // Both expose the same small API:
 //   db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id)/latest(field),
-//   db.batch([[path, data | null], ...], onErr)   (null deletes)
+//   db.batch([[path, data | null], ...], onErr)   (null deletes; returns at once)
+//   db.commit(ops) waits until written (throws on failure); auth.reauth(), auth.deleteAccount()
 //   auth.onChange(cb), auth.signIn(), auth.signOut()
 const V = new URL(import.meta.url).search; // same ?v= as app.js
 
@@ -38,6 +39,7 @@ function localDB() {
     latest: async k => kids(c).map(d => d.data()).sort((a, b) => (b[k] || 0) - (a[k] || 0))[0] || null,
   });
   const batch = async ops => { for (const [p, d] of ops) { if (d === null) delete m[p]; else m[p] = JSON.parse(JSON.stringify(d)); } save(); };
+  const commit = batch;
   addEventListener('storage', e => { if (e.key === K) { m = ls.get(K, {}); subs.forEach(f => f()); } });
 
   const cbs = new Set();
@@ -49,8 +51,10 @@ function localDB() {
       ls.set('camp.devuser', { uid: 'dev' + Date.now().toString(36), name: 'Demo ' + n, photo: '' }); emit();
     },
     async signOut() { ls.del('camp.devuser'); emit(); },
+    async reauth() {},
+    async deleteAccount() { ls.del('camp.devuser'); emit(); },
   };
-  return { db: { doc, collection: coll, batch, mode: 'local' }, auth };
+  return { db: { doc, collection: coll, batch, commit, mode: 'local' }, auth };
 }
 
 export async function initDB() {
@@ -122,8 +126,21 @@ export async function initDB() {
         try { await fs.terminate(f); await fs.clearIndexedDbPersistence(f); } catch (e) {}
         location.reload();
       },
+      // Google asks again before an account is deleted (deleting needs a fresh sign-in)
+      async reauth() { await A.reauthenticateWithPopup(a.currentUser, provider); },
+      async deleteAccount() {
+        try { await A.deleteUser(a.currentUser); } catch (e) { console.warn('deleteUser', e); }
+        await auth.signOut();
+      },
     };
-    return { db: { doc, collection: coll, batch, mode: 'firebase' }, auth };
+    const commit = async ops => {
+      for (let i = 0; i < ops.length; i += 450) {
+        const b = fs.writeBatch(f);
+        ops.slice(i, i + 450).forEach(([p, d]) => d === null ? b.delete(fs.doc(f, p)) : b.set(fs.doc(f, p), d));
+        await b.commit();
+      }
+    };
+    return { db: { doc, collection: coll, batch, commit, mode: 'firebase' }, auth };
   } catch (e) {
     console.error('Firebase gagal:', e);
     const l = localDB();

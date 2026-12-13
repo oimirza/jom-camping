@@ -19,7 +19,10 @@ service cloud.firestore {
       allow get: if signedIn();
       allow list: if false;
       allow create: if signedIn() && request.resource.data.owner == me() && validName(request.resource.data.name);
-      allow update: if isOwner(code) && request.resource.data.owner == resource.data.owner && validName(request.resource.data.name);
+      // the leader may hand the trip to another member who has an account (used when deleting an account)
+      allow update: if isOwner(code) && validName(request.resource.data.name) && (
+        request.resource.data.owner == resource.data.owner
+        || (exists(camperDoc(code, request.resource.data.owner)) && get(camperDoc(code, request.resource.data.owner)).data.uid == request.resource.data.owner));
       allow delete: if isOwner(code);
 
       match /campers/{cid} {
@@ -52,8 +55,9 @@ service cloud.firestore {
       allow read: if signedIn();
       // The profile doc is public to signed-in people: name, photo, chosen badges and a trip
       // summary without trip codes. The list of trip codes below is private to its owner.
-      allow write: if signedIn() && uid == me() && request.resource.data.name is string
+      allow create, update: if signedIn() && uid == me() && request.resource.data.name is string
         && request.resource.data.name.size() > 0 && request.resource.data.name.size() <= 40;
+      allow delete: if signedIn() && uid == me();
       match /trips/{code} {
         allow read: if signedIn() && uid == me();
         allow create, update: if signedIn() && (uid == me() || isMember(code));

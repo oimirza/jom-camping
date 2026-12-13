@@ -343,6 +343,7 @@ function settingsSheet(keep){
    <label>${esc(t('name.label'))}<input id="sMyName" maxlength="${NAME_MAX}" value="${esc(st.name)}" required></label>
    <div class="mut sm" style="margin-top:-8px">${esc(t('pr.nameHint'))}</div>
    <div><div class="lbl">${esc(t('lang.label'))}</div><div class="langslot"></div></div>
+   <div class="setlinks"><button type="button" class="linkbtn" data-privacy>🔒 ${esc(t('priv.link'))}</button><button type="button" class="linkbtn bad" id="sDelAcc">${esc(t('acc.del'))}</button></div>
    <div class="foot"><button type="button" class="btn del" id="sOut">${esc(t('pr.signOut'))}</button><div class="row"><button type="button" class="btn" data-close>${esc(t('sheet.cancel'))}</button><button class="btn pri" type="submit">${esc(t('sheet.save'))}</button></div></div>`,
    ()=>{if(!guard())return false;const n=sv('sMyName').slice(0,NAME_MAX);if(!n)return false;
      if(st.mode==='custom'&&!st.pic){flash(t('set.bad'));return false}
@@ -355,6 +356,50 @@ function settingsSheet(keep){
   $('sFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
     try{st.pic=await shrinkPic(f);st.mode='custom';redraw()}catch(_){flash(t('set.bad'))}};
   $('sOut').onclick=async()=>{$('sheet').close();setState=null;try{await auth.signOut()}catch(_){flash(t('pr.signOutFail'))}};
+  $('sDelAcc').onclick=()=>{setState=null;delAccSheet()};
+}
+
+/* privacy note: shown from the sign-in card and from Settings */
+function privacySheet(){
+  const pts=['store','members','public','sell','maker','delete'].map(k=>`<li>${t('priv.'+k)}</li>`).join('');
+  openSheet(`<h2>${esc(t('priv.title'))}</h2><ul class="privlist">${pts}</ul><div class="mut sm">${esc(t('priv.google'))}</div>${closeFoot()}`,null);
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-privacy]'))privacySheet()});
+
+/* delete my account: my data goes, trips I lead pass to another member (or go, if I'm alone) */
+function delAccSheet(){
+  const w=t('trip.deleteWord');
+  openSheet(`<h2>${esc(t('acc.title'))}</h2><ul class="privlist">${['gone','lead','alone','others'].map(k=>`<li>${t('acc.'+k)}</li>`).join('')}</ul>
+    <label>${t('trip.deleteType',{w:esc(w)})}<input id="sConfirm" autocomplete="off"></label>${foot('',t('acc.btn'))}`,
+    ()=>{if(sv('sConfirm').toUpperCase()!==w){flash(t('trip.deleteNeed',{w}));return false}deleteAccount();});
+}
+async function deleteAccount(){
+  const uid=me.uid;
+  try{await auth.reauth()}catch(e){flash(t('acc.reauth'));return}   // must start straight from the tap (pop-up)
+  flash(t('acc.working'));
+  try{
+    const ids=async p=>(await db.collection(p).get()).docs;
+    const codes=(await ids(`profiles/${uid}/trips`)).map(d=>d.id);
+    for(const c of codes){
+      const ts=await db.doc('trips/'+c).get(),ops=[];
+      if(ts.exists){const tr=ts.data(),cs=(await ids(`trips/${c}/campers`)).map(d=>({id:d.id,...d.data()}));
+        const others=cs.filter(x=>x.uid&&x.uid!==uid).sort((a,b)=>(a.ts||0)-(b.ts||0)),mine=cs.some(x=>x.id===uid);
+        if(tr.owner===uid&&!others.length){   // I'm the only account in it: the trip goes
+          for(const col of ['items','meals','expenses','plan','messages'])for(const d of await ids(`trips/${c}/${col}`))ops.push([`trips/${c}/${col}/${d.id}`,null]);
+          for(const x of cs)if(x.id!==uid)ops.push([`trips/${c}/campers/${x.id}`,null]);
+          if(mine)ops.push([`trips/${c}/campers/${uid}`,null]);ops.push(['trips/'+c,null]);
+        }else{
+          if(tr.owner===uid)await db.commit([['trips/'+c,{...tr,owner:others[0].uid}]]);   // hand the trip over
+          if(mine){for(const d of await ids(`trips/${c}/messages`))if(d.data().uid===uid)ops.push([`trips/${c}/messages/${d.id}`,null]);
+            ops.push([`trips/${c}/campers/${uid}`,null])}
+        }}
+      for(const d of await ids(`users/${uid}/bags/${c}/items`))ops.push([`users/${uid}/bags/${c}/items/${d.id}`,null]);
+      ops.push([`profiles/${uid}/trips/${c}`,null]);
+      await db.commit(ops);
+    }
+    await db.commit([[`profiles/${uid}`,null]]);
+    await auth.deleteAccount();
+  }catch(e){console.error(e);flash(t('acc.fail'))}
 }
 
 /* ---------- create ---------- */
