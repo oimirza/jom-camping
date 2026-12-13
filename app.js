@@ -48,6 +48,9 @@ function scene(tents,id){
   </svg>`;
 }
 
+// A trip or profile can have its own cover photo; otherwise the drawing.
+const coverArt=(cover,tents,id)=>safeImg(cover)?`<img class="coverimg" src="${esc(cover)}" alt="">`:scene(tents,id);
+
 /* ---------- state ---------- */
 let db=null,auth=null,me=null /* {uid,name,photo} from Google */,profile=null,profileChecked=false,ready=false;
 let myTrips=new Map(),tripsReady=false;      // code -> {ts}
@@ -215,7 +218,7 @@ async function loadTrip(c){
 }
 const unread=c=>{const m=lastMsg.get(c);return !!m&&m.uid!==me?.uid&&(m.ts||0)>ls.get('camp.seen.'+c,0)};
 function tripCard(c,tr,locked){const cd=tr&&countdown(tr);
-  const inner=`<div class="pic">${scene(tr?.tents||[],'h'+esc(c))}${!locked&&unread(c)?`<span class="tdot" title="${esc(t('home.newMsg'))}" aria-label="${esc(t('home.newMsg'))}"></span>`:''}</div>
+  const inner=`<div class="pic">${coverArt(tr?.cover,tr?.tents||[],'h'+esc(c))}${!locked&&unread(c)?`<span class="tdot" title="${esc(t('home.newMsg'))}" aria-label="${esc(t('home.newMsg'))}"></span>`:''}</div>
     <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${locked?`<span class="mut sm lock">🔒 ${esc(t('pr.private'))}</span>`:''}</div>`;
   return locked?`<div class="tcard">${inner}</div>`:`<button type="button" class="tcard" data-open="${esc(c)}">${inner}</button>`}
 async function renderHome(){
@@ -293,7 +296,7 @@ function renderProfile(own,p,fresh){
   const trips=pub.trips||[],tents=trips.slice(0,9).map((x,i)=>COLORS[i%COLORS.length]);
   $('prHero').innerHTML=`<div class="in">
     <div class="top">${own?`<span></span><button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}</div>
-    <div class="cover">${scene(tents.length?tents:[COLORS[0]],'pr')}</div>
+    <div class="cover">${coverArt(own?profile?.cover:p?.cover,tents.length?tents:[COLORS[0]],'pr')}</div>
     <div class="who">${avatar(name,COLORS[0],photo,2)}<div class="grow"><h1 class="wrapname">${esc(name)}</h1>
       ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
@@ -327,6 +330,40 @@ $('pProfile').addEventListener('click',async e=>{
   if(e.target.closest('#prSet'))settingsSheet();
 });
 
+/* photo editor: pick a photo, drag it into place, zoom, and crop it on the phone */
+const pickFile=()=>new Promise(res=>{const i=document.createElement('input');i.type='file';i.accept='image/*';i.onchange=()=>res(i.files&&i.files[0]||null);i.click()});
+function cropSheet(file,{aspect,outW,round,title,maxLen},done,back){
+  const url=URL.createObjectURL(file),img=new Image();
+  img.onerror=()=>{URL.revokeObjectURL(url);flash(t('set.bad'));back&&back()};
+  img.onload=()=>{
+    openSheet(`<h2>${esc(title)}</h2><div class="mut sm" style="margin-top:-6px">${esc(t('crop.hint'))}</div>
+      <div class="crop${round?' round':''}" id="cFrame" style="aspect-ratio:${aspect}"><img id="cImg" src="${url}" alt="" draggable="false"></div>
+      <label class="zoomrow">🔍<input id="cZoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="${esc(t('crop.zoom'))}"></label>
+      <div class="foot"><span></span><div class="row"><button type="button" class="btn" id="cBack">${esc(t('sheet.cancel'))}</button><button class="btn pri" type="submit">${esc(t('crop.use'))}</button></div></div>`,
+      ()=>{const c=document.createElement('canvas'),outH=Math.round(outW/aspect);c.width=outW;c.height=outH;
+        c.getContext('2d').drawImage(img,-st.x/st.s,-st.y/st.s,st.W/st.s,st.H/st.s,0,0,outW,outH);
+        let q=.82,d=c.toDataURL('image/jpeg',q);while(d.length>maxLen&&q>.4){q-=.08;d=c.toDataURL('image/jpeg',q)}
+        URL.revokeObjectURL(url);if(d.length>maxLen){flash(t('set.bad'));return false}
+        setTimeout(()=>done(d));return false});
+    const fr=$('cFrame'),im=$('cImg'),st={x:0,y:0,s:1,z:1,W:0,H:0};
+    const clamp=()=>{const dw=img.naturalWidth*st.s,dh=img.naturalHeight*st.s;st.x=Math.min(0,Math.max(st.W-dw,st.x));st.y=Math.min(0,Math.max(st.H-dh,st.y))};
+    const draw=()=>{im.style.width=img.naturalWidth*st.s+'px';im.style.height=img.naturalHeight*st.s+'px';im.style.transform=`translate(${st.x}px,${st.y}px)`};
+    const zoomTo=z=>{const cx=(st.W/2-st.x)/st.s,cy=(st.H/2-st.y)/st.s;st.z=z;st.s=Math.max(st.W/img.naturalWidth,st.H/img.naturalHeight)*z;st.x=st.W/2-cx*st.s;st.y=st.H/2-cy*st.s;clamp();draw()};
+    requestAnimationFrame(()=>{st.W=fr.clientWidth;st.H=fr.clientHeight;st.s=Math.max(st.W/img.naturalWidth,st.H/img.naturalHeight);
+      st.x=(st.W-img.naturalWidth*st.s)/2;st.y=(st.H-img.naturalHeight*st.s)/2;draw()});
+    let drag=null;
+    fr.onpointerdown=e=>{drag={px:e.clientX,py:e.clientY,x:st.x,y:st.y};fr.setPointerCapture(e.pointerId)};
+    fr.onpointermove=e=>{if(!drag)return;st.x=drag.x+e.clientX-drag.px;st.y=drag.y+e.clientY-drag.py;clamp();draw()};
+    fr.onpointerup=fr.onpointercancel=()=>{drag=null};
+    $('cZoom').oninput=e=>zoomTo(+e.target.value);
+    $('cBack').onclick=()=>{URL.revokeObjectURL(url);back?back():$('sheet').close()};
+  };
+  img.src=url;
+}
+const COVER={trip:{aspect:2.4,outW:1080,maxLen:260000},me:{aspect:3,outW:1080,maxLen:220000}};
+async function tripCover(){if(!guard()||!isOwner())return;const f=await pickFile();if(!f)return;
+  cropSheet(f,{...COVER.trip,title:t('crop.cover')},d=>{const nt={...trip,cover:d};trip=nt;renderAll();put('trips/'+code,nt);$('sheet').close();flash(t('cover.saved'))})}
+
 /* settings pop-up: picture, name, language, sign out */
 let setState=null;
 async function shrinkPic(file){ // centre-crop to a small square JPEG (~10 KB) so it fits on the profile doc
@@ -336,13 +373,15 @@ async function shrinkPic(file){ // centre-crop to a small square JPEG (~10 KB) s
     c.getContext('2d').drawImage(img,(img.naturalWidth-k)/2,(img.naturalHeight-k)/2,k,k,0,0,S,S);return c.toDataURL('image/jpeg',0.82)}
   finally{URL.revokeObjectURL(url)}}
 function settingsSheet(keep){
-  if(!keep)setState={mode:photoMode(profile),pic:profile?.pic||'',name:myName()};
+  if(!keep)setState={mode:photoMode(profile),pic:profile?.pic||'',cover:profile?.cover||'',name:myName()};
   const st=setState,hasG=!!safeImg(me.photo),pic=st.mode==='custom'?st.pic:st.mode==='google'?me.photo:'';
   const opt=(m,l)=>`<button type="button" class="chip" data-pm="${m}" aria-pressed="${st.mode===m}">${esc(l)}</button>`;
   openSheet(`<h2>${esc(t('pr.settings'))}</h2>
    <div class="setpic"><div id="sAv">${avatar(st.name,COLORS[0],pic,2)}</div>
      <div><div class="lbl">${esc(t('set.photo'))}</div><div class="chips">${opt('custom','📷 '+t('set.upload'))}${hasG?opt('google',t('set.google')):''}${opt('none',t('set.none'))}</div></div>
      <input type="file" id="sFile" accept="image/*" hidden></div>
+   <div><div class="lbl">${esc(t('cover.label'))}</div><div class="setcover"><div class="cover">${coverArt(st.cover,[COLORS[0],COLORS[1],COLORS[2]],'set')}</div>
+     <div class="chips"><button type="button" class="chip" id="sCov">🖼️ ${esc(t(st.cover?'cover.changeShort':'cover.upload'))}</button>${st.cover?`<button type="button" class="chip" id="sNoCov">🎨 ${esc(t('cover.drawing'))}</button>`:''}</div></div></div>
    <label>${esc(t('name.label'))}<input id="sMyName" maxlength="${NAME_MAX}" value="${esc(st.name)}" required></label>
    <div class="mut sm" style="margin-top:-8px">${esc(t('pr.nameHint'))}</div>
    <div><div class="lbl">${esc(t('lang.label'))}</div><div class="langslot"></div></div>
@@ -350,12 +389,17 @@ function settingsSheet(keep){
    <div class="foot"><button type="button" class="btn del" id="sOut">${esc(t('pr.signOut'))}</button><div class="row"><button type="button" class="btn" data-close>${esc(t('sheet.cancel'))}</button><button class="btn pri" type="submit">${esc(t('sheet.save'))}</button></div></div>`,
    ()=>{if(!guard())return false;const n=sv('sMyName').slice(0,NAME_MAX);if(!n)return false;
      if(st.mode==='custom'&&!st.pic){flash(t('set.bad'));return false}
-     updateMe({name:n,photoMode:st.mode,pic:st.mode==='custom'?st.pic:''});setState=null;renderProfile(true,profile,null)});
+     updateMe({name:n,photoMode:st.mode,pic:st.mode==='custom'?st.pic:'',cover:st.cover||''});setState=null;renderProfile(true,profile,null)});
   drawLangs();
   const redraw=()=>{st.name=sv('sMyName')||st.name;settingsSheet(true)};
   $('sMyName').oninput=()=>{st.name=$('sMyName').value};
   $('sheetForm').querySelectorAll('[data-pm]').forEach(b=>b.onclick=()=>{
-    if(b.dataset.pm==='custom'){$('sFile').click();return}st.mode=b.dataset.pm;redraw()});
+    if(b.dataset.pm==='custom'){pickFile().then(f=>{if(!f)return;st.name=sv('sMyName')||st.name;
+      cropSheet(f,{aspect:1,outW:256,round:true,maxLen:60000,title:t('crop.pic')},d=>{st.pic=d;st.mode='custom';settingsSheet(true)},()=>settingsSheet(true))});return}
+    st.mode=b.dataset.pm;redraw()});
+  $('sCov').onclick=()=>pickFile().then(f=>{if(!f)return;st.name=sv('sMyName')||st.name;
+    cropSheet(f,{...COVER.me,title:t('crop.cover')},d=>{st.cover=d;settingsSheet(true)},()=>settingsSheet(true))});
+  if($('sNoCov'))$('sNoCov').onclick=()=>{st.cover='';redraw()};
   $('sFile').onchange=async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;
     try{st.pic=await shrinkPic(f);st.mode='custom';redraw()}catch(_){flash(t('set.bad'))}};
   $('sOut').onclick=async()=>{$('sheet').close();setState=null;try{await auth.signOut()}catch(_){flash(t('pr.signOutFail'))}};
@@ -482,7 +526,7 @@ function renderJoin(){
   if(!trip)return;
   const cs=sortBy(campers,byTs),cd=countdown(trip),spots=cs.filter(c=>!c.uid);
   $('jHead').innerHTML=`<div class="in"><div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button></div>
-   <div class="cover">${scene(cs.map(c=>c.color),'join')}</div>
+   <div class="cover">${coverArt(trip.cover,cs.map(c=>c.color),'join')}</div>
    <div><div class="sm" style="font-weight:700;color:var(--acc)">${esc(t('join.invitedTo'))}</div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${esc([dateLine(trip),trip.place].filter(Boolean).join(' · '))}${cd?` <span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>`;
   $('jBody').innerHTML=`<div class="card" style="padding:16px;display:grid;gap:12px">
     <div class="row"><div class="avs">${cs.slice(0,8).map(c=>av(c.id)).join('')}</div><span class="mut sm">${esc(t('join.count',{n:cs.length}))}</span></div>
@@ -525,7 +569,7 @@ function renderHead(){
       <div class="row" style="gap:8px;flex-wrap:nowrap">${trip.start?`<button class="ibtn" type="button" id="hCal" aria-label="${esc(t('cal.add'))}" title="${esc(t('cal.add'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button>`:''}
       <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
       <button class="ibtn txt" type="button" id="hShare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg>${esc(t('trip.invite'))}</button></div></div>
-    <div class="cover">${scene(cs.map(c=>c.color),'trip')}</div>
+    <div class="cover">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</div>
     <div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${dateLine(trip)?`<span>${esc(dateLine(trip))}</span>`:''}${maps}${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
 }
@@ -784,11 +828,11 @@ function unpaySheet(id){const x=exps.get(id);if(!x)return;
 function tripMenu(){
   const b=(id,txt,cls='')=>`<button type="button" class="btn block ${cls}" data-tm="${id}">${txt}</button>`;
   openSheet(`<h2>${esc(trip.name)}</h2><div class="tmenu">
-    ${isOwner()?b('edit','✏️ '+esc(t('trip.edit'))):''}${b('share','🔗 '+esc(t('trip.invite')))}${trip.start?b('cal','📅 '+esc(t('cal.add'))):''}${b('wa','💬 '+esc(t('trip.copyWa')))}
+    ${isOwner()?b('edit','✏️ '+esc(t('trip.edit')))+b('cover','🖼️ '+esc(t('cover.change')))+(trip.cover?b('nocover','🎨 '+esc(t('cover.remove'))):''):''}${b('share','🔗 '+esc(t('trip.invite')))}${trip.start?b('cal','📅 '+esc(t('cal.add'))):''}${b('wa','💬 '+esc(t('trip.copyWa')))}
     ${camperId?b('leave',esc(t(isOwner()?'trip.delete':'trip.leave')),'del'):''}</div>${closeFoot()}`,null);
   $('sheetForm').querySelector('.tmenu').onclick=e=>{const x=e.target.closest('[data-tm]');if(!x)return;const k=x.dataset.tm;
     if(k==='wa'){$('sheet').close();copy(waText());return}
-    if(k==='edit'){if(guard()&&isOwner())tripSheet();return}if(k==='share'){shareSheet();return}if(k==='cal'){calSheet();return}if(k==='leave')leaveSheet()};
+    if(k==='edit'){if(guard()&&isOwner())tripSheet();return}if(k==='cover'){tripCover();return}if(k==='nocover'){if(guard()&&isOwner()){const nt={...trip};delete nt.cover;trip=nt;renderAll();put('trips/'+code,nt);$('sheet').close()}return}if(k==='share'){shareSheet();return}if(k==='cal'){calSheet();return}if(k==='leave')leaveSheet()};
 }
 
 /* share */

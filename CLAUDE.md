@@ -12,10 +12,10 @@
 - `index.html`, `styles.css` — paparan. `sw.js` — service worker. `qrcode.js` — penjana QR (vendored).
 
 ## Model data (Firestore)
-- `trips/{code}` {name, place, start, end, checkin, checkout (HH:MM, pilihan), days, owner(uid), ts}
+- `trips/{code}` {name, place, start, end, checkin, checkout (HH:MM, pilihan), days, owner(uid), cover? (JPEG data URL 1080x450, cuma ketua), ts}
 - `trips/{code}/campers/{id}` — id = uid untuk camper berakaun; `uid:''` untuk camper "nama sahaja"
 - `trips/{code}/items|meals|expenses|plan/{id}` — `plan` = jadual (tab Plan): aktiviti {day, time 'HH:MM', ico, title, note, ts}; waktu makan yang diubah/dilangkau disimpan sebagai `plan/meal-<day>-<slot>` {day, slot, time, skip}. Waktu makan lalai: 08:00, 13:00, 16:30, 19:30, 22:30.
-- `profiles/{uid}` {name, photo, usePhoto, named, show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.
+- `profiles/{uid}` {name, photo, usePhoto, named, cover? (JPEG data URL 1080x360), show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.
 - `profiles/{uid}/trips/{code}` — senarai kod trip seseorang, private (cuma tuannya baca)
 - Padam akaun (Settings): mesej, beg, profile dipadam; trip yang dia ketuai diserah kepada camper berakaun seterusnya (rules benarkan tukar `owner` kepada ahli berakaun), atau dipadam kalau dia seorang je berakaun.
 - `trips/{code}/messages/{id}` {uid, name, text, img?, ts} — group chat, cuma ahli trip. `img` = gambar JPEG kecil (data URL, < 700 KB) disimpan terus dalam mesej sebab pelan Spark tiada Storage; `text` jadi "📷" kalau tiada caption.
