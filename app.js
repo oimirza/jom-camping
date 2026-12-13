@@ -1,5 +1,6 @@
-import {initDB} from './db.js';
-import {t,lang,setLang,locale,starter,bagIdeas,applyStatic} from './i18n.js';
+// Load the other modules with the same ?v= this file was loaded with (set in index.html).
+const V=new URL(import.meta.url).search;
+const [{initDB},{t,lang,setLang,locale,starter,bagIdeas,applyStatic}]=await Promise.all([import('./db.js'+V),import('./i18n.js'+V)]);
 const APP_URL=location.origin+location.pathname;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

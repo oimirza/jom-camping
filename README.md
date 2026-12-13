@@ -54,7 +54,7 @@ Siap. Buka app, buat trip, dan share link atau QR kepada geng.
 | `sw.js`, `manifest.webmanifest`, `icons/` | PWA: boleh dipasang dan jalan offline |
 | `qrcode.js` | Penjana QR (qrcode-generator, MIT, © Kazuhiko Arase) |
 
-Bila ubah fail, naikkan `VERSION` dalam `sw.js` supaya telefon yang dah pasang dapat versi baru.
+Bila ubah fail, jalankan `./bump.sh` sebelum commit. Ia naikkan `VERSION` dalam `sw.js` dan nombor `?v=` dalam `index.html`, supaya telefon yang dah pasang dapat versi baru dan fail lama tak bercampur dengan yang baru.
 
 ## Cuba di komputer sendiri
 

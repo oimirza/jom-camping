@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@600;700&family=Figtree:wght@400;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 <div id="app">
@@ -183,7 +183,8 @@
 <dialog id="sheet"><form class="sh" id="sheetForm" method="dialog" autocomplete="off"></form></dialog>
 <div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn" data-t="undo"></button></div>
 
-<script src="qrcode.js"></script>
-<script type="module" src="app.js"></script>
+<script src="qrcode.js?v=12"></script>
+<!-- ?v= is set by bump.sh on every release, so a page never runs with older cached files -->
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

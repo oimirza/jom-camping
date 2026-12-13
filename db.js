@@ -5,7 +5,7 @@
 //   db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id)/latest(field),
 //   db.batch([[path, data | null], ...], onErr)   (null deletes)
 //   auth.onChange(cb), auth.signIn(), auth.signOut()
-import { firebaseConfig } from './config.js';
+const V = new URL(import.meta.url).search; // same ?v= as app.js
 
 const FB = 'https://www.gstatic.com/firebasejs/10.14.1/';
 const ls = {
@@ -54,6 +54,7 @@ function localDB() {
 }
 
 export async function initDB() {
+  const { firebaseConfig } = await import('./config.js' + V);
   if (!firebaseConfig || !firebaseConfig.apiKey) return localDB();
   try {
     const [{ initializeApp }, A, fs] = await Promise.all([
