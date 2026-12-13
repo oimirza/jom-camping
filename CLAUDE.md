@@ -12,7 +12,7 @@
 - `index.html`, `styles.css` — paparan. `sw.js` — service worker. `qrcode.js` — penjana QR (vendored).
 
 ## Model data (Firestore)
-- `trips/{code}` {name, place, start, end, days, owner(uid), ts}
+- `trips/{code}` {name, place, start, end, checkin, checkout (HH:MM, pilihan), days, owner(uid), ts}
 - `trips/{code}/campers/{id}` — id = uid untuk camper berakaun; `uid:''` untuk camper "nama sahaja"
 - `trips/{code}/items|meals|expenses|plan/{id}` — `plan` = jadual (tab Plan): aktiviti {day, time 'HH:MM', ico, title, note, ts}; waktu makan yang diubah/dilangkau disimpan sebagai `plan/meal-<day>-<slot>` {day, slot, time, skip}. Waktu makan lalai: 08:00, 13:00, 16:30, 19:30, 22:30.
 - `profiles/{uid}` {name, photo, usePhoto, named, show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.

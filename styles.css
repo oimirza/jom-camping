@@ -365,3 +365,6 @@ input:focus,select:focus{border-color:var(--acc);outline:0;box-shadow:0 0 0 3px 
 .pgap:hover span,.pgap:focus-visible span{opacity:1;border-color:var(--acc);color:var(--acc)}
 .pact{display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px}
 .pact #sIco{text-align:center;font-size:20px}
+.prow.stay{background:var(--acc);border-color:var(--acc);color:#fff}
+.prow.stay .ptime{color:#fff}
+.prow.stay .pdot{border-color:#fff;background:#fff}

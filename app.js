@@ -382,7 +382,7 @@ $('createForm').addEventListener('submit',async e=>{e.preventDefault();if(!guard
   try{
     let c=newCode();try{for(let i=0;i<3;i++){const s=await Promise.race([db.doc('trips/'+c).get(),new Promise((_,r)=>setTimeout(r,4000))]);if(!s.exists)break;c=newCode()}}catch(e){}
     const now=Date.now();
-    const tr={name:$('cName').value.trim(),place:$('cPlace').value.trim(),start:$('cStart').value,end:$('cEnd').value||$('cStart').value,days:3,owner:me.uid,ts:now};
+    const tr={name:$('cName').value.trim(),place:$('cPlace').value.trim(),start:$('cStart').value,end:$('cEnd').value||$('cStart').value,checkin:$('cIn').value,checkout:$('cOut').value,days:3,owner:me.uid,ts:now};
     const list=starterGroups().flatMap(([cat,a])=>a.filter(n=>cSel.has(n)).map(n=>[cat,n]));
     await db.batch([['trips/'+c,tr],
       [`trips/${c}/campers/${me.uid}`,{name:myName(),photo:myPhoto(),color:COLORS[0],uid:me.uid,ts:now}],
@@ -600,22 +600,31 @@ const planDays=()=>{let n=nDays();plan.forEach(p=>{if(p.day>n)n=p.day});return n
 const toMin=s=>{const m=/^(\d{1,2}):(\d{2})$/.exec(s||'');return m?+m[1]*60+ +m[2]:0};
 const fromMin=n=>{n=Math.max(0,Math.min(23*60+59,Math.round(n/15)*15));return String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0')};
 const fmtTime=s=>{const n=toMin(s),d=new Date(2000,0,1,Math.floor(n/60),n%60);return d.toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})};
+// Meals before check-in on day 1 and after check-out on the last day start skipped
+// (a meal moved or brought back by hand is always shown).
+const lastDay=()=>tripDays(trip);
+function mealSkipped(d,s){const o=plan.get(mealKey(d,s));if(o)return !!o.skip;const tm=toMin(MEAL_TIME[s]);
+  return (d===1&&trip?.checkin&&tm<toMin(trip.checkin))||(d===lastDay()&&trip?.checkout&&tm>toMin(trip.checkout))}
 function planRows(d){
   const rows=[];
-  for(const s of SLOTS){const o=plan.get(mealKey(d,s));if(o?.skip)continue;
+  for(const s of SLOTS){if(mealSkipped(d,s))continue;const o=plan.get(mealKey(d,s));
     rows.push({kind:'meal',slot:s,time:o?.time||MEAL_TIME[s],dishes:mealsSorted().filter(m=>m.day===d&&slotOf(m)===s).map(m=>m.dish)})}
+  if(d===1&&trip?.checkin)rows.push({kind:'stay',key:'checkin',time:trip.checkin});
+  if(d===lastDay()&&trip?.checkout)rows.push({kind:'stay',key:'checkout',time:trip.checkout});
   for(const p of plan.values())if(p.day===d&&!p.slot)rows.push({kind:'act',...p});
-  return rows.sort((a,b)=>toMin(a.time)-toMin(b.time)||(a.kind==='meal'?-1:1)||byTs(a,b));
+  const ord={stay:0,meal:1,act:2};return rows.sort((a,b)=>toMin(a.time)-toMin(b.time)||ord[a.kind]-ord[b.kind]||byTs(a,b));
 }
 function renderPlan(){
   if(!trip)return;
   const n=planDays();if(planDay>n)planDay=1;
   $('planDays').innerHTML=Array.from({length:n},(_,k)=>`<button type="button" class="chip" data-pday="${k+1}" aria-pressed="${planDay===k+1}">${esc(t('menu.day',{n:k+1}))}<small>${esc(dayLabel(k+1)||'')}</small></button>`).join('');
-  const rows=planRows(planDay),skipped=SLOTS.filter(s=>plan.get(mealKey(planDay,s))?.skip);
+  const rows=planRows(planDay),skipped=SLOTS.filter(s=>mealSkipped(planDay,s));
   const gap=(a,b)=>`<button type="button" class="pgap" data-padd="${fromMin(a==null?toMin(rows[0]?.time)-60:b==null?toMin(a)+60:(toMin(a)+toMin(b))/2)}" aria-label="${esc(t('plan.add'))}"><span>+</span></button>`;
   let h='<div class="tl">'+gap(null,rows[0]?.time);
   rows.forEach((r,i)=>{
-    h+=r.kind==='meal'
+    h+=r.kind==='stay'
+      ?`<button type="button" class="prow stay" data-pstay><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${r.key==='checkin'?'⛺':'🚗'}</span><span class="ptx"><b>${esc(t('create.'+r.key))}</b></span></button>`
+      :r.kind==='meal'
       ?`<button type="button" class="prow meal" data-pmeal="${r.slot}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${MEAL_ICO[r.slot]}</span><span class="ptx"><b>${esc(slotL(r.slot))}</b><span class="sm ${r.dishes.length?'':'mut'}">${r.dishes.length?esc(r.dishes.join(', ')):esc(t('menu.noMeal'))}</span></span></button>`
       :`<button type="button" class="prow" data-pact="${esc(r.id)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${esc(r.ico||'📍')}</span><span class="ptx"><b>${esc(r.title)}</b>${r.note?`<span class="sm mut">${esc(r.note)}</span>`:''}</span></button>`;
     h+=gap(r.time,rows[i+1]?.time)});
@@ -627,8 +636,9 @@ $('planDays').addEventListener('click',e=>{const b=e.target.closest('[data-pday]
 $('planBody').addEventListener('click',e=>{const x=e.target;
   const a=x.closest('[data-padd]');if(a){if(guard()&&needMe())actSheet(null,a.dataset.padd);return}
   const m=x.closest('[data-pmeal]');if(m){if(guard()&&needMe())mealTimeSheet(m.dataset.pmeal);return}
+  if(x.closest('[data-pstay]')){if(isOwner())tripSheet();else flash(t('plan.stayOwner'));return}
   const p=x.closest('[data-pact]');if(p){if(guard()&&needMe())actSheet(p.dataset.pact);return}
-  const u=x.closest('[data-punskip]');if(u){if(!guard()||!needMe())return;const k=mealKey(planDay,u.dataset.punskip),o=plan.get(k)||{};savePlan({...o,id:k,day:planDay,slot:u.dataset.punskip,time:o.time||MEAL_TIME[u.dataset.punskip],skip:false})}
+  const u=x.closest('[data-punskip]');if(u){if(!guard()||!needMe())return;const k=mealKey(planDay,u.dataset.punskip),o=plan.get(k)||{};/* bring back an auto- or hand-skipped meal */savePlan({...o,id:k,day:planDay,slot:u.dataset.punskip,time:o.time||MEAL_TIME[u.dataset.punskip],skip:false})}
 });
 function savePlan(p){plan.set(p.id,p);renderPlan();const {id,...d}=p;return put(tp('plan/'+id),d)}
 function mealTimeSheet(s){const k=mealKey(planDay,s),o=plan.get(k),cur=o?.time||MEAL_TIME[s];
@@ -887,10 +897,11 @@ function tripSheet(){const tr=trip;
   openSheet(`<h2>${esc(t('ts.title'))}</h2>
    <label>${esc(t('create.name'))}<input id="sTN" required maxlength="50" value="${esc(tr.name)}"></label>
    <label>${esc(t('create.place'))}<input id="sTP" maxlength="60" value="${esc(tr.place||'')}"></label>
-   <div class="g2"><label>${esc(t('create.start'))}<input id="sTS" type="date" value="${esc(tr.start||'')}"></label><label>${esc(t('create.end'))}<input id="sTE" type="date" value="${esc(tr.end||'')}"></label></div>
+   <div class="g2"><label>${esc(t('create.start'))}<input id="sTS" type="date" value="${esc(tr.start||'')}"></label><label>${esc(t('create.end'))}<input id="sTE" type="date" value="${esc(tr.end||'')}"></label>
+   <label>${esc(t('create.checkin'))}<input id="sTI" type="time" step="900" value="${esc(tr.checkin||'')}"></label><label>${esc(t('create.checkout'))}<input id="sTO" type="time" step="900" value="${esc(tr.checkout||'')}"></label></div>
    <label>${esc(t('ts.days'))}<input id="sTD" type="number" min="1" max="14" value="${esc(tr.days||3)}"></label>${foot('')}`,
    ()=>{if(!guard())return false;const name=sv('sTN');if(!name)return false;const s=sv('sTS');let e=sv('sTE');if(s&&(!e||e<s))e=s;
-     const nt={...trip,name,place:sv('sTP'),start:s,end:e,days:Math.min(14,Math.max(1,+sv('sTD')||3))};trip=nt;renderAll();put('trips/'+code,nt)});
+     const nt={...trip,name,place:sv('sTP'),start:s,end:e,checkin:sv('sTI'),checkout:sv('sTO'),days:Math.min(14,Math.max(1,+sv('sTD')||3))};trip=nt;renderAll();put('trips/'+code,nt)});
 }
 function shareSheet(){if(!trip)return;openSheet(`<h2 style="text-align:center">${esc(t('share.sheet',{name:trip.name}))}</h2><div class="share" style="padding:0">${shareHtml()}</div>${closeFoot()}`,null)}
 

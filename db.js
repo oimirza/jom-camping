@@ -92,12 +92,16 @@ export async function initDB() {
     // Writes land in the local cache at once; commit resolves when the server confirms.
     // Chunks of 450 go one after another, in order: a later chunk (e.g. the trip doc itself)
     // must not land before an earlier one, or the rules can no longer tell who the leader is.
+    // Returns at once (writes show from the local cache, also offline); the chunks commit in the background.
     const batch = async (ops, onErr) => {
+      const chunks = [];
       for (let i = 0; i < ops.length; i += 450) {
         const b = fs.writeBatch(f);
         ops.slice(i, i + 450).forEach(([p, d]) => d === null ? b.delete(fs.doc(f, p)) : b.set(fs.doc(f, p), d));
-        try { await b.commit(); } catch (e) { if (onErr) onErr(e); return; }
+        chunks.push(b);
       }
+      if (chunks.length === 1) { chunks[0].commit().catch(e => onErr && onErr(e)); return; }
+      (async () => { for (const b of chunks) { try { await b.commit(); } catch (e) { if (onErr) onErr(e); return; } } })();
     };
     const provider = new A.GoogleAuthProvider();
     provider.setCustomParameters({ prompt: 'select_account' });
