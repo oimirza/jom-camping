@@ -641,3 +641,4 @@ body.moving{overscroll-behavior:none}
 .addrow b{color:var(--acc)}
 .crewmore{margin-top:2px;padding:10px;border:0;border-radius:14px;background:var(--soft);color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
 .crewbox .crewhd h3{font-size:18px}
+.title.dev{background:#15241b;color:#fff}

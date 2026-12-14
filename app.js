@@ -356,17 +356,21 @@ async function openProfile(u){
   $('prBody').innerHTML=`<div class="load">${esc(t('pr.loading'))}</div>`;
   try{const s=await db.doc('profiles/'+u).get();if(seq!==prSeq)return;
     if(!s.exists||!s.data().name){$('prBody').innerHTML=`<div class="card empty">${esc(t('pr.notFound'))}</div>`;return}
-    renderProfile(false,s.data(),null)}
+    renderProfile(false,s.data(),null,u)}
   catch(e){if(seq===prSeq)$('prBody').innerHTML=`<div class="card empty">${esc(t('pr.fail'))}</div>`}
 }
-function renderProfile(own,p,fresh){
+// The app's maker. Fixed by account id, so nobody else can show it (in demo mode: the demo phone user).
+const DEVS=new Set(['UMR07WGXg6NlD1iMkqym6UfrEqA3']);
+const isDev=uid=>!!uid&&(DEVS.has(uid)||(db.mode==='local'&&uid==='devphone01'));
+function renderProfile(own,p,fresh,uid){
+  if(own)uid=me?.uid;
   const pub=fresh||p?.pub||{},st=pub.stats||{},earned=new Set(pub.earned||[]),shown=(p?.show||[]).filter(x=>earned.has(x)&&badge(x));
   const name=own?myName():p?.name||'?',photo=own?myPhoto():p?.photo;
   const trips=pub.trips||[],tents=trips.slice(0,9).map((x,i)=>COLORS[i%COLORS.length]);
   $('prHero').innerHTML=`<div class="hbar">${own?BRAND:''}${own?`<button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}${own?'':BRAND+'<span class="hsp"></span>'}</div><div class="in">
     <div class="cover">${coverArt(own?profile?.cover:p?.cover,tents.length?tents:[COLORS[0]],'pr')}</div>
     <div class="who">${avatar(name,COLORS[0],photo,2)}<div class="grow"><h1 class="wrapname">${esc(name)}</h1>
-      ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
+      ${shown.length||isDev(uid)?`<div class="titles">${isDev(uid)?`<span class="title dev">🛠️ ${esc(t('pr.dev'))}</span>`:''}${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
   let h=`<div class="stats">${num(st.camped,t('pr.camped'))}${num(st.nights,t('pr.nights'))}${num(own?st.upcoming:st.led,own?t('pr.upcoming'):t('pr.led'))}</div>`;
   h+=`<div class="vnote mut sm">✓ ${esc(t(own&&st.unver?'ck.prUnver':'ck.prNote',{n:st.unver||0}))}</div>`;
