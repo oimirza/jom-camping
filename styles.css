@@ -649,3 +649,20 @@ body.moving{overscroll-behavior:none}
 .bigact.pri small{opacity:.85}
 .bigact.pri .bico{background:rgba(126,217,87,.16);color:#7ed957}
 .bigact.pri::after{background:#7ed957;color:#111611}
+/* several people bringing one item */
+.claimrow{display:flex;align-items:center;gap:6px;flex:none}
+.cstack{display:flex;align-items:center}
+.cstack .cs1{margin-left:-10px;border-radius:50%;box-shadow:0 0 0 2px var(--card);display:grid}
+.cstack .cs1:first-child{margin-left:0}
+.cstack .av{width:34px;height:34px;font-size:13px}
+.cstack .more{width:34px;height:34px;background:var(--soft);color:var(--ink);font-size:12px;font-weight:800;place-items:center}
+.claim.plus{width:34px;height:34px;font-size:20px}
+.claim.mine.multi{width:auto;min-width:52px;height:46px;border-radius:999px;padding:0 6px}
+.claim.mine.multi .tick{right:-4px;bottom:-4px}
+/* plan rows can be swiped and moved */
+.tl .sw{border-top:0;border-radius:18px;overflow:hidden;margin:0}
+.tl .sw.lift{overflow:visible}
+.tl .sw.lift>.prow{transform:scale(1.02)}
+.tl .sw .swbg{border-radius:18px}
+body.moving .pgap{visibility:hidden}
+.tl .sw:not(.swp) .swbg{opacity:0}

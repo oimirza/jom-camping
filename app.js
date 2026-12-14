@@ -740,28 +740,32 @@ document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()
 
 /* ---------- list rows: swipe left to delete, hold to move ---------- */
 const byOrd=(a,b)=>(a.ord!=null&&b.ord!=null)?a.ord-b.ord:(a.ord!=null?-1:b.ord!=null?1:byTs(a,b));
-const swRow=(id,html)=>`<div class="sw" data-sid="${esc(id)}"><div class="swbg" aria-hidden="true">🗑️ ${esc(t('item.del'))}</div>${html}</div>`;
+const swRow=(id,html,lbl)=>`<div class="sw" data-sid="${esc(id)}"><div class="swbg" aria-hidden="true">🗑️ ${esc(lbl||t('item.del'))}</div>${html}</div>`;
 function rowGestures(box,{canMove,onDelete,onMove}){
+  // row order including fixed rows (plan check-in/out), so moving past one counts as a move
+  const order=p=>[...p.querySelectorAll(':scope > .sw, :scope > .prow')].map(x=>x.dataset.sid||x.dataset.time).join();
   let st=null,quiet=0;const DEL=110;
   const end=()=>{if(!st)return;clearTimeout(st.timer);const {sw,row,mode}=st;
-    if(mode==='swipe'){quiet=Date.now();if(st.dx<-DEL){row.style.transition='transform .18s';row.style.transform='translateX(-105%)';const id=sw.dataset.sid;setTimeout(()=>onDelete(id),170)}else{row.style.transition='transform .2s';row.style.transform='';sw.classList.remove('arm')}}
+    if(mode==='swipe'){quiet=Date.now();if(st.dx<-DEL){row.style.transition='transform .18s';row.style.transform='translateX(-105%)';const id=sw.dataset.sid;setTimeout(()=>onDelete(id),170)}else{row.style.transition='transform .2s';row.style.transform='';sw.classList.remove('arm');setTimeout(()=>sw.classList.remove('swp'),200)}}
     if(mode==='move'){quiet=Date.now();sw.classList.remove('lift');sw.style.transform='';document.body.classList.remove('moving');
       // the list may have been redrawn (a live update) while the row was held
       if(!sw.isConnected){st=null;return}
-      const ids=[...sw.parentNode.querySelectorAll(':scope > .sw')].map(x=>x.dataset.sid);if(ids.join()!==st.before)onMove(ids)}
+      const ids=[...sw.parentNode.querySelectorAll(':scope > .sw')].map(x=>x.dataset.sid);if(order(sw.parentNode)!==st.before)onMove(ids,sw.dataset.sid,sw)}
     st=null};
   box.addEventListener('pointerdown',e=>{const sw=e.target.closest('.sw');if(!sw||e.button>0||st)return;
-    const row=sw.querySelector('.it');st={sw,row,x:e.clientX,y:e.clientY,cy:e.clientY,dx:0,mode:null,pid:e.pointerId};
-    if(canMove())st.timer=setTimeout(()=>{if(!st||st.mode)return;st.mode='move';st.y0=st.cy;st.before=[...sw.parentNode.querySelectorAll(':scope > .sw')].map(x=>x.dataset.sid).join();
+    const row=sw.querySelector('.it,.prow');st={sw,row,x:e.clientX,y:e.clientY,cy:e.clientY,dx:0,mode:null,pid:e.pointerId};
+    if(canMove())st.timer=setTimeout(()=>{if(!st||st.mode)return;st.mode='move';st.grab=st.y-sw.getBoundingClientRect().top;st.before=order(sw.parentNode);
       sw.classList.add('lift');document.body.classList.add('moving');navigator.vibrate?.(15)},450)});
   window.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.pid)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.cy=e.clientY;
-    if(!st.mode){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){st.mode='swipe';clearTimeout(st.timer)}else if(Math.abs(dy)>8||Math.abs(dx)>10){clearTimeout(st.timer);st=null;return}else return}
+    if(!st.mode){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){st.mode='swipe';st.sw.classList.add('swp');clearTimeout(st.timer)}else if(Math.abs(dy)>8||Math.abs(dx)>10){clearTimeout(st.timer);st=null;return}else return}
     if(st.mode==='swipe'){st.dx=Math.min(0,dx);st.row.style.transition='none';st.row.style.transform=`translateX(${st.dx}px)`;st.sw.classList.toggle('arm',st.dx<-DEL);return}
-    const sw=st.sw;if(!sw.isConnected)return;let ty=e.clientY-st.y0;
-    const nx=sw.nextElementSibling,pv=sw.previousElementSibling;
-    if(nx?.classList.contains('sw')&&ty>nx.offsetHeight/2){sw.parentNode.insertBefore(nx,sw);st.y0+=nx.offsetHeight;ty=e.clientY-st.y0}
-    else if(pv?.classList.contains('sw')&&ty<-pv.offsetHeight/2){sw.parentNode.insertBefore(sw,pv);st.y0-=pv.offsetHeight;ty=e.clientY-st.y0}
-    sw.style.transform=`translateY(${ty}px)`});
+    // place the held row before the first other row whose middle is below the finger, then let it follow the finger
+    const sw=st.sw;if(!sw.isConnected)return;sw.style.transform='';
+    const others=[...sw.parentNode.querySelectorAll(':scope > .sw, :scope > .prow')].filter(x=>x!==sw);
+    const target=others.find(o=>{const r=o.getBoundingClientRect();return e.clientY<r.top+r.height/2});
+    const nextRow=(()=>{let el=sw.nextElementSibling;while(el&&!el.matches('.sw,.prow'))el=el.nextElementSibling;return el})();
+    if(target&&target!==nextRow)target.before(sw);else if(!target&&nextRow&&others.length)others[others.length-1].after(sw);
+    sw.style.transform=`translateY(${e.clientY-st.grab-sw.getBoundingClientRect().top}px)`});
   window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
   box.addEventListener('touchmove',e=>{if(st?.mode)e.preventDefault()},{passive:false});
   box.addEventListener('contextmenu',e=>{if(e.target.closest('.sw'))e.preventDefault()});
@@ -790,8 +794,11 @@ function renderItems(){
 function itemRow(i){
   const who=(i.who||[]).filter(id=>campers.has(id)),isMine=camperId&&who.includes(camperId),nm={name:i.name};
   let btn;
-  if(isMine)btn=`<button type="button" class="claim mine taken" data-claim="${esc(i.id)}" aria-label="${esc(t('gear.unclaim',nm))}">${av(camperId,1)}<span class="tick">✓</span></button>`;
-  else if(who.length)btn=`<button type="button" class="claim taken" data-claim="${esc(i.id)}" aria-label="${esc(t('gear.claimToo',nm))}">${av(who[0],1)}</button>`;
+  // everyone bringing it shows as a small stack; anyone else can still tap + to bring one too
+  const others=who.filter(id=>id!==camperId),stackIds=isMine?[camperId,...others]:others,shownIds=stackIds.slice(0,3),extra=stackIds.length-shownIds.length;
+  const stack=shownIds.length?`<span class="cstack">${shownIds.map(id=>`<span class="cs1">${av(id,1)}</span>`).join('')}${extra>0?`<span class="cs1 more">+${extra}</span>`:''}</span>`:'';
+  if(isMine)btn=`<button type="button" class="claim mine taken multi" data-claim="${esc(i.id)}" aria-label="${esc(t('gear.unclaim',nm))}">${stack}<span class="tick">✓</span></button>`;
+  else if(who.length)btn=`<span class="claimrow">${stack}<button type="button" class="claim plus" data-claim="${esc(i.id)}" aria-label="${esc(t('gear.claimToo',nm))}">+</button></span>`;
   else btn=`<button type="button" class="claim" data-claim="${esc(i.id)}" aria-label="${esc(t('gear.claim',nm))}">+</button>`;
   return `<div class="it"><button type="button" class="tx" data-edit="${esc(i.id)}"><span class="nm">${esc(i.name)}${i.qty>1?` <span class="mut">×${esc(i.qty)}</span>`:''}</span>
    <span class="sub">${who.length?`<span class="who">${who.map(id=>esc(cName(id))).join(', ')}</span>`:`<span class="none">${esc(t('gear.nobody'))}</span>`}${i.note?` · ${esc(i.note)}`:''}</span></button>${btn}</div>`;
@@ -944,12 +951,12 @@ function renderPlan(){
   let h='<div class="tl">'+gap(null,rows[0]?.time);
   rows.forEach((r,i)=>{
     h+=r.kind==='stay'
-      ?`<button type="button" class="prow stay" data-pstay><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${r.key==='checkin'?'⛺':'🚗'}</span><span class="ptx"><b>${esc(t('create.'+r.key))}</b></span></button>`
+      ?`<button type="button" class="prow stay" data-pstay data-time="${esc(r.time)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${r.key==='checkin'?'⛺':'🚗'}</span><span class="ptx"><b>${esc(t('create.'+r.key))}</b></span></button>`
       :r.kind==='meal'
-      ?`<button type="button" class="prow meal" data-pmeal="${r.slot}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${MEAL_ICO[r.slot]}</span><span class="ptx"><b>${esc(slotL(r.slot))}</b><span class="sm ${r.dishes.length?'':'mut'}">${r.dishes.length?esc(r.dishes.join(', ')):esc(t('menu.noMeal'))}</span></span></button>`
-      :`<button type="button" class="prow" data-pact="${esc(r.id)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${esc(r.ico||'📍')}</span><span class="ptx"><b>${esc(r.title)}</b>${r.note?`<span class="sm mut">${esc(r.note)}</span>`:''}</span></button>`;
+      ?swRow('m:'+r.slot,`<button type="button" class="prow meal" data-pmeal="${r.slot}" data-time="${esc(r.time)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${MEAL_ICO[r.slot]}</span><span class="ptx"><b>${esc(slotL(r.slot))}</b><span class="sm ${r.dishes.length?'':'mut'}">${r.dishes.length?esc(r.dishes.join(', ')):esc(t('menu.noMeal'))}</span></span></button>`,t('plan.skipShort'))
+      :swRow('a:'+r.id,`<button type="button" class="prow" data-pact="${esc(r.id)}" data-time="${esc(r.time)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${esc(r.ico||'📍')}</span><span class="ptx"><b>${esc(r.title)}</b>${r.note?`<span class="sm mut">${esc(r.note)}</span>`:''}</span></button>`,t('plan.del'));
     h+=gap(r.time,rows[i+1]?.time)});
-  h+='</div>';
+  h+=`</div><div class="swhint">${esc(t('plan.hint'))}</div>`;
   if(skipped.length)h+=`<div class="mut sm" style="margin:6px 4px">${esc(t('plan.skipped'))} ${skipped.map(s=>`<button type="button" class="mini lite" data-punskip="${s}">${MEAL_ICO[s]} ${esc(slotL(s))}</button>`).join(' ')}</div>`;
   $('planBody').innerHTML=h;
 }
@@ -962,6 +969,24 @@ $('planBody').addEventListener('click',e=>{const x=e.target;
   const u=x.closest('[data-punskip]');if(u){if(!guard()||!needMe())return;const k=mealKey(planDay,u.dataset.punskip),o=plan.get(k)||{};/* bring back an auto- or hand-skipped meal */savePlan({...o,id:k,day:planDay,slot:u.dataset.punskip,time:o.time||MEAL_TIME[u.dataset.punskip],skip:false})}
 });
 function savePlan(p){plan.set(p.id,p);renderPlan();const {id,...d}=p;return put(tp('plan/'+id),d)}
+// Plan rows: swipe left to remove an activity (or skip a meal), hold and drag to move it.
+// A moved row takes the time halfway between its new neighbours, rounded to 5 minutes.
+const r5=m=>Math.max(0,Math.min(1435,Math.round(m/5)*5));
+function planRemove(sid){if(!guard()||!needMe())return;const [k,v]=[sid[0],sid.slice(2)];
+  if(k==='a'){const p=plan.get(v);if(!p)return;plan.delete(v);renderPlan();del(tp('plan/'+v));flash(t('item.deleted',{name:p.title}),()=>savePlan(p));return}
+  const key=mealKey(planDay,v),o=plan.get(key);savePlan({...(o||{}),id:key,day:planDay,slot:v,time:o?.time||MEAL_TIME[v],skip:true});
+  flash(t('plan.skippedOne',{name:slotL(v)}),()=>{if(o)savePlan(o);else{plan.delete(key);renderPlan();del(tp('plan/'+key))}})}
+function planMoved(sid,sw){if(!guard()||!needMe()){renderPlan();return}
+  const rowsEls=[...$('planBody').querySelectorAll('[data-time]')],me_=sw.querySelector('[data-time]'),i=rowsEls.indexOf(me_);
+  const pv=rowsEls[i-1],nx=rowsEls[i+1];const a=pv&&toMin(pv.dataset.time),b=nx&&toMin(nx.dataset.time);
+  let m=pv&&nx?(a+b)/2:pv?a+30:nx?b-30:toMin(me_.dataset.time);m=r5(m);
+  // land strictly between the neighbours when there is room
+  if(pv&&m<=a)m=r5(a+5);if(nx&&m>=b)m=Math.max(pv?a:0,b-5);
+  const time=String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0'),[k,v]=[sid[0],sid.slice(2)];
+  if(k==='a'){const p=plan.get(v);if(p)savePlan({...p,time})}
+  else{const key=mealKey(planDay,v),o=plan.get(key)||{};savePlan({...o,id:key,day:planDay,slot:v,time,skip:false})}
+  flash(t('plan.movedTo',{t:fmtTime(time)}))}
+rowGestures($('planBody'),{canMove:()=>true,onDelete:planRemove,onMove:(ids,sid,sw)=>planMoved(sid,sw)});
 function mealTimeSheet(s){const k=mealKey(planDay,s),o=plan.get(k),cur=o?.time||MEAL_TIME[s];
   openSheet(`<h2>${MEAL_ICO[s]} ${esc(slotL(s))}</h2><div class="mut sm" style="margin-top:-6px">${esc(t('menu.day',{n:planDay}))}${dayLabel(planDay)?' · '+esc(dayLabel(planDay)):''}</div>
    <label>${esc(t('plan.time'))}<input type="time" id="sTime" value="${esc(cur)}" required step="900"></label>
