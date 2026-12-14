@@ -505,3 +505,25 @@ body.moving{overscroll-behavior:none}
 .gcat[aria-selected=true]{height:78px;min-height:0}
 .gcat .gi{font-size:18px}
 .gcat .gl{font-size:12px;line-height:1.1}
+
+/* slim trip bar, same on every tab */
+#tHead.thead{position:sticky;top:0;z-index:30;background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:var(--ink);overflow:visible;border-bottom:1px solid var(--line);padding-top:env(safe-area-inset-top)}
+#tHead .tbar{max-width:720px;margin:auto;display:flex;align-items:center;gap:8px;padding:8px 12px}
+#tHead .ibtn{flex:none;width:40px;height:40px;box-shadow:none;border:1px solid var(--line)}
+.tinfo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;background:none;border:0;padding:2px 4px;text-align:left;color:var(--ink);border-radius:14px}
+.tinfo:active{background:var(--soft)}
+.tthumb{width:42px;height:42px;border-radius:12px;overflow:hidden;flex:none;background:var(--soft);display:block}
+.tthumb svg,.tthumb img{width:100%;height:100%;display:block;object-fit:cover}
+.tinfo .tt{display:grid;min-width:0;line-height:1.2}
+.tinfo .tt b{font-size:16px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tinfo .tt small{font-size:12.5px;color:var(--mut);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#tStats{display:none}
+.infocover{height:150px;border-radius:18px;overflow:hidden;margin:4px 0 12px;background:var(--soft)}
+.infocover svg,.infocover img{width:100%;height:100%;display:block;object-fit:cover}
+.infolist{display:grid;gap:8px;font-size:15px;margin:8px 0 14px}
+.infolist a{color:var(--acc);font-weight:600}
+.infolist .cd{display:inline-block;margin-left:6px;font-size:12px;font-weight:700;background:var(--acc);color:#fff;border-radius:999px;padding:2px 8px}
+.infobtns{display:grid;gap:8px}
+#tHead .tthumb .scene,.infocover .scene{position:static;inset:auto;width:100%;height:100%}
+.gcat{height:76px}.gcat[aria-selected=true]{height:84px}
+.gcat .gl{display:block;-webkit-line-clamp:unset;overflow:visible;max-height:none}

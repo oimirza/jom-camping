@@ -562,28 +562,41 @@ function renderAll(){if(!trip)return;if(!$('pJoin').hidden){renderJoin();return}
 function renderHead(){
   if(!trip||$('pTrip').hidden)return;
   const cs=sortBy(campers,byTs),cd=countdown(trip);
-  const maps=trip.place?`<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a>`:'';
-  $('tHead').innerHTML=`<div class="in">
-    <div class="top"><button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button>
-      <div class="row" style="gap:8px;flex-wrap:nowrap">${trip.start?`<button class="ibtn" type="button" id="hCal" aria-label="${esc(t('cal.add'))}" title="${esc(t('cal.add'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M12 13v5M9.5 15.5h5"/></svg></button>`:''}
-      <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button>
-      <button class="ibtn txt" type="button" id="hShare"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h.01M17 17h4v4"/></svg>${esc(t('trip.invite'))}</button></div></div>
-    <div class="cover">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</div>
-    <div><h1 class="wrapname">${esc(trip.name)}</h1><div class="meta">${dateLine(trip)?`<span>${esc(dateLine(trip))}</span>`:''}${maps}${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div></div></div>
+  const sd=parseD(trip.start),ed=parseD(trip.end);
+  const when=sd?fmtD(sd)+(ed&&+ed!==+sd?' – '+fmtD(ed):''):'';
+  // slim bar on every tab; the full details open from the name
+  $('tHead').innerHTML=`<div class="tbar">
+    <button class="ibtn" type="button" data-home aria-label="${esc(t('trip.back'))}">←</button>
+    <button class="tinfo" type="button" id="hInfo" aria-label="${esc(t('trip.details'))}">
+      <span class="tthumb">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</span>
+      <span class="tt"><b>${esc(trip.name)}</b><small>${esc([when,cd?.t].filter(Boolean).join(' · ')||t('trip.details'))}</small></span>
+    </button>
+    <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
 }
-function renderStats(){
-  if(!trip||$('pTrip').hidden)return;
+function tripSums(){
   const all=[...items.values()],has=all.filter(i=>i.who?.some(id=>campers.has(id))).length;
-  const ing=[...meals.values()].flatMap(m=>m.ing||[]),ingHas=ing.filter(g=>campers.has(g.who)).length;
   const planned=new Set([...meals.values()].map(m=>m.day+'|'+slotOf(m))).size;
-  const bar=(a,b)=>`<i><u style="width:${b?Math.round(a/b*100):0}%"></u></i>`;
-  $('tStats').innerHTML=`
-      <div class="stat"><b>${has}/${all.length}</b><span>${esc(t('stat.gear'))}</span>${bar(has,all.length)}</div>
-      <div class="stat"><b>${planned}</b><span>${esc(t('stat.meals',{a:ingHas,b:ing.length}))}</span>${bar(ingHas,ing.length)}</div>
-      <div class="stat"><b>${campers.size}</b><span>${esc(t('stat.campers'))}</span></div>`;
+  return {has,gear:all.length,planned,campers:campers.size};
 }
-document.addEventListener('click',e=>{if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#hCal'))calSheet();if(e.target.closest('#hMore'))tripMenu();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
+function infoSheet(){
+  if(!trip)return;const cs=sortBy(campers,byTs),cd=countdown(trip),s=tripSums();
+  const times=[trip.checkin&&t('create.checkin')+' '+trip.checkin,trip.checkout&&t('create.checkout')+' '+trip.checkout].filter(Boolean).join(' · ');
+  openSheet(`<div class="infocover">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</div>
+    <h2 class="wrapname">${esc(trip.name)}</h2>
+    <div class="infolist">
+      ${dateLine(trip)?`<div>📅 ${esc(dateLine(trip))}${cd?` <span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div>`:''}
+      ${times?`<div>⏰ ${esc(times)}</div>`:''}
+      ${trip.place?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a></div>`:''}
+      <div>🎒 ${esc(t('info.sum',{a:s.has,b:s.gear,m:s.planned,c:s.campers}))}</div>
+    </div>
+    <div class="infobtns"><button type="button" class="btn pri" data-inf="share">${esc(t('trip.invite'))}</button>${trip.start?`<button type="button" class="btn" data-inf="cal">${esc(t('cal.add'))}</button>`:''}${isOwner()?`<button type="button" class="btn" data-inf="edit">${esc(t('trip.edit'))}</button>`:''}</div>
+    ${closeFoot()}`,null);
+  $('sheetForm').querySelector('.infobtns').onclick=e=>{const x=e.target.closest('[data-inf]');if(!x)return;const k=x.dataset.inf;
+    if(k==='share')shareSheet();if(k==='cal')calSheet();if(k==='edit'&&guard()&&isOwner())tripSheet()};
+}
+function renderStats(){$('tStats').innerHTML=''}  // the stat cards moved into the trip details sheet
+document.addEventListener('click',e=>{if(e.target.closest('#hInfo'))infoSheet();if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#hCal'))calSheet();if(e.target.closest('#hMore'))tripMenu();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
 
 const TABS=['Barang','Menu','Plan','Money','Chat'];
 function setTab(x){tab=x;for(const k of TABS)$('tab'+k).hidden=k!==x;
