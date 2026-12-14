@@ -243,13 +243,31 @@ function tripCard(c,tr,locked){const cd=tr&&countdown(tr);
   const inner=`<div class="pic">${coverArt(tr?.cover,tr?.tents||[],'h'+esc(c))}${!locked&&unread(c)?`<span class="tdot" title="${esc(t('home.newMsg'))}" aria-label="${esc(t('home.newMsg'))}"></span>`:''}</div>
     <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${tr?.ver?`<span class="vchip">✓ ${esc(t('ck.verified'))}</span>`:''}${locked?`<span class="mut sm lock">🔒 ${esc(t('pr.private'))}</span>`:''}</div>`;
   return locked?`<div class="tcard">${inner}</div>`:`<button type="button" class="tcard" data-open="${esc(c)}">${inner}</button>`}
+// Home is about now and next: the trip happening now (or the next one) with what still needs doing,
+// big New trip / Join buttons, then other trips coming up. Past trips live in the profile.
+const gearOpenCache=new Map();
+function tripPhase(tr){const s=parseD(tr?.start),e=parseD(tr?.end)||s,n=today();if(!s)return 'nodate';if(n<s)return 'soon';if(n<=e)return 'now';return 'past'}
 async function renderHome(){
   drawMe();
-  const codes=[...myTrips.keys()].sort((a,b)=>(myTrips.get(b).ts||0)-(myTrips.get(a).ts||0));
-  $('tripCount').textContent=codes.length?t('trips.n',{n:codes.length}):'';
-  if(!codes.length){$('tripList').innerHTML=`<div class="card empty"><h3 style="margin-bottom:6px">${esc(t('home.emptyTitle'))}</h3>${esc(t('home.empty'))}</div>`;return}
-  const draw=()=>{$('tripList').innerHTML=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,{...tripCache.get(c),ver:myVer.get(c)})).join('')||`<div class="card empty">${esc(t('home.emptyShort'))}</div>`};
-  draw();
+  $('homeHi').textContent=t('home.hi',{n:myName()});
+  const codes=[...myTrips.keys()];
+  const draw=()=>{
+    const live=codes.map(c=>[c,tripCache.get(c)]).filter(([c,tr])=>tr&&!tr.missing);
+    const by=p=>live.filter(([c,tr])=>tripPhase(tr)===p);
+    const now=by('now').sort((a,b)=>(a[1].start||'').localeCompare(b[1].start||''));
+    const soon=by('soon').sort((a,b)=>(a[1].start||'').localeCompare(b[1].start||''));
+    const nodate=by('nodate').sort((a,b)=>(myTrips.get(b[0])?.ts||0)-(myTrips.get(a[0])?.ts||0));
+    const past=by('past');
+    const order=[...now,...soon,...nodate],feat=order[0];
+    $('nowCard').innerHTML=feat?nowCard(feat[0],feat[1]):!codes.length?`<div class="card empty nowempty"><h3>${esc(t('home.emptyTitle'))}</h3><div class="mut sm">${esc(t('home.empty'))}</div></div>`
+      :live.length?`<div class="card empty nowempty"><div class="mut">${esc(t('home.noNext'))}</div></div>`:'';
+    const rest=order.slice(1);
+    $('upHead').hidden=!rest.length;$('tripCount').textContent=rest.length?String(rest.length):'';
+    $('tripList').innerHTML=rest.map(([c,tr])=>tripCard(c,{...tr,ver:myVer.get(c)})).join('');
+    $('pastHint').innerHTML=past.length?`<a class="pasthint" href="#me">🏕️ ${esc(t('home.pastHint',{n:past.length}))} →</a>`:'';
+    if(feat)loadGearOpen(feat[0]);
+  };
+  if(codes.some(c=>tripCache.has(c)))draw();else if(codes.length)$('nowCard').innerHTML=`<div class="load">${esc(t('login.loading'))}</div>`;else draw();
   await Promise.all(codes.map(loadTrip));
   draw();
   // newest chat message of each trip, for the unread dot (one read per trip)
@@ -258,6 +276,28 @@ async function renderHome(){
   for(const c of codes)if(tripCache.get(c)?.missing)del(`profiles/${me.uid}/trips/${c}`);
   if(!$('pHome').hidden)draw();
 }
+// how many shared items nobody is bringing yet, for the featured trip (one read, cached a minute)
+async function loadGearOpen(c){
+  const g=gearOpenCache.get(c);if(g&&Date.now()-g.at<6e4)return;
+  gearOpenCache.set(c,{n:g?.n,at:Date.now()});
+  try{const s=await db.collection(`trips/${c}/items`).get();const n=s.docs.filter(d=>!(d.data().who||[]).length).length;
+    gearOpenCache.set(c,{n,total:s.docs.length,at:Date.now()});
+    const el=document.querySelector(`#nowCard [data-gear="${c}"]`);if(el)el.outerHTML=gearPill(c)}catch(e){}}
+function gearPill(c){const g=gearOpenCache.get(c);if(!g||g.n==null||!g.total)return `<span data-gear="${esc(c)}"></span>`;
+  return g.n?`<span class="npill warn" data-gear="${esc(c)}">🎒 ${esc(t('now.gearOpen',{n:g.n}))}</span>`:`<span class="npill ok" data-gear="${esc(c)}">✓ ${esc(t('now.allGear'))}</span>`}
+function nowCard(c,tr){const cd=countdown(tr),ph=tripPhase(tr),ver=myVer.get(c);
+  const ck=ph==='now'?(ver?`<span class="npill ok">✓ ${esc(t('ck.verified'))}</span>`:`<button type="button" class="btn pri nck" data-nowck="${esc(c)}">📍 ${esc(t('ck.btn'))}</button>`):'';
+  return `<div class="nowcard">
+    <button type="button" class="nowpic" data-open="${esc(c)}" aria-label="${esc(tr.name)}">${coverArt(tr.cover,tr.tents||[],'n'+esc(c))}</button>
+    <div class="nowtx">
+      <div class="nowk">${esc(ph==='now'?(cd?.t||''):t('now.next')+(cd?' · '+cd.t:''))}</div>
+      <button type="button" class="nowname" data-open="${esc(c)}"><h3 class="wrapname">${esc(tr.name)}</h3></button>
+      <div class="mut sm">${esc([dateLine(tr),tr.place].filter(Boolean).join(' · '))}</div>
+      <div class="npills">${gearPill(c)}${unread(c)?`<span class="npill info">💬 ${esc(t('home.newMsg'))}</span>`:''}</div>
+      <div class="nowacts">${ck}<button type="button" class="btn" data-open="${esc(c)}">${esc(t('now.open'))} →</button></div>
+    </div></div>`}
+let pendingCk=false;
+document.addEventListener('click',e=>{const b=e.target.closest('[data-nowck]');if(b){pendingCk=true;location.hash='trip-'+b.dataset.nowck}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-open]');if(b){if($('sheet').open)$('sheet').close();location.hash='trip-'+b.dataset.open}});
 $('goCreate').addEventListener('click',()=>{location.hash='new'});
 $('goJoin').addEventListener('click',()=>{$('joinForm').hidden=!$('joinForm').hidden;if(!$('joinForm').hidden)$('joinCode').focus()});
@@ -334,8 +374,8 @@ function renderProfile(own,p,fresh){
     ${list.length?`<div class="bicons">${list.map(b=>{const got=earned.has(b.id),on=shown.includes(b.id);
       return `<button type="button" class="bic${got?' got':''}${own&&on?' on':''}" data-bdg="${b.id}" title="${esc(t('b.'+b.id))}" aria-label="${esc(t('b.'+b.id))}">${b.icon}</button>`}).join('')}</div>`
       :`<div class="mut sm" style="margin-top:6px">${esc(t('pr.noBadgesShown'))}</div>`}</div>`;
-  // trips: others see my trip history here; my own trips are in the Trips tab already
-  if(!own){h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
+  // trip history: what others see on my profile (mine can be opened)
+  {h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
   if(own){const codes=[...myTrips.keys()].sort((a,b)=>(tripCache.get(b)?.start||'').localeCompare(tripCache.get(a)?.start||''));
     h+=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,{...tripCache.get(c),ver:myVer.get(c)})).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`}
   else h+=trips.map((x,i)=>tripCard('p'+i,{name:x.n,place:x.p,start:x.s,end:x.e,ver:!!x.v,tents:Array.from({length:Math.min(x.k||1,9)},(_,k)=>COLORS[k%COLORS.length])},true)).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`;
@@ -535,6 +575,7 @@ function openTrip(c){
     if(member)startChat();else stopChat();
     renderAll();
     if(pendingShare&&member&&!$('pTrip').hidden){pendingShare=false;shareSheet()}
+    if(pendingCk&&member&&!$('pTrip').hidden){pendingCk=false;const k=ckState();if(k.open&&!k.have)checkIn()}
   };
   unsubs.push(db.doc('trips/'+c).onSnapshot(s=>{
     if(!s.exists){if(s.metadata?.fromCache)return;clearTimeout(loadTimer);trip=null;
