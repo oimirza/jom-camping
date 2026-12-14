@@ -14,6 +14,15 @@ service cloud.firestore {
     }
     function isOwner(code) { return signedIn() && ownerOf(code) == me(); }
     function validName(n) { return n is string && n.size() > 0 && n.size() <= 80; }
+    // 'YYYY-MM-DD' -> timestamp at 00:00 UTC
+    function dayOf(s) { return timestamp.date(int(s.split('-')[0]), int(s.split('-')[1]), int(s.split('-')[2])); }
+    // from a day before the trip starts until 4 days after it ends (time zones + no signal at camp)
+    function inTripWindow(code) {
+      let tr = get(tripDoc(code)).data;
+      return tr.start is string && tr.start.size() == 10
+        && request.time >= dayOf(tr.start) - duration.value(1, 'd')
+        && request.time <= dayOf(tr.get('end', '') is string && tr.get('end', '').size() == 10 ? tr.end : tr.start) + duration.value(5, 'd');
+    }
 
     match /trips/{code} {
       allow get: if signedIn();
@@ -40,6 +49,30 @@ service cloud.firestore {
       match /{sub}/{id} {
         allow read: if signedIn() && sub in ['items', 'meals', 'expenses', 'plan'];
         allow write: if signedIn() && sub in ['items', 'meals', 'expenses', 'plan'] && (isMember(code) || isOwner(code));
+      }
+      // Camp check-in (proof of camping). Server time must be stamped by Firestore itself and
+      // fall between the day before the trip and a few days after it (check-ins made without
+      // signal go up later). Only the person themself can write their check-in.
+      match /checkins/{uid} {
+        allow read: if signedIn() && isMember(code);
+        allow create, update: if signedIn() && uid == me() && isMember(code)
+          && request.resource.data.uid == me()
+          && request.resource.data.st == request.time && inTripWindow(code)
+          && request.resource.data.lat is number && request.resource.data.lng is number
+          && request.resource.data.at is number;
+        allow delete: if signedIn() && (uid == me() || isOwner(code));
+      }
+      // A crewmate who checked in can vouch for a member whose phone had no GPS.
+      match /vouches/{vid} {
+        allow read: if signedIn() && isMember(code);
+        allow create: if signedIn() && isMember(code)
+          && request.resource.data.by == me() && request.resource.data.to != me()
+          && vid == request.resource.data.to + '_' + me()
+          && exists(/databases/$(database)/documents/trips/$(code)/checkins/$(me()))
+          && exists(camperDoc(code, request.resource.data.to))
+          && get(camperDoc(code, request.resource.data.to)).data.uid == request.resource.data.to
+          && request.resource.data.st == request.time && inTripWindow(code);
+        allow delete: if signedIn() && (resource.data.by == me() || isOwner(code));
       }
       // Group chat: only people in the trip can read or post. Own messages can be deleted;
       // the leader can delete any (used when the whole trip is deleted).

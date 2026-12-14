@@ -18,6 +18,7 @@
 - `profiles/{uid}` {name, photo, usePhoto, named, cover? (JPEG data URL 1080x360), show[badge ids], pub{stats, trips[nama/tempat/tarikh tanpa kod], earned[]}, ts} — boleh dibaca semua yang log masuk. `pub` dikira oleh tuannya sendiri dari sejarah trip.
 - `profiles/{uid}/trips/{code}` — senarai kod trip seseorang, private (cuma tuannya baca)
 - Padam akaun (Settings): mesej, beg, profile dipadam; trip yang dia ketuai diserah kepada camper berakaun seterusnya (rules benarkan tukar `owner` kepada ahli berakaun), atau dipadam kalau dia seorang je berakaun.
+- `trips/{code}/checkins/{uid}` {uid, lat, lng, acc, at (masa telefon, ms), st (masa server)} — check-in GPS di tapak (bukti camping). `trips/{code}/vouches/{to_by}` {to, by, st} — geng yang dah disahkan vouch untuk kawan. Trip dikira "verified" bila check-in dalam tarikh trip DAN ada geng lain check-in dalam ~1 km (atau di-vouch, atau seorang je berakaun). Cuma trip verified dikira dalam stats & badge profile (`verify()` dalam app.js; rules kunci `st == request.time` dalam tempoh trip -1 hari hingga +5 hari).
 - `trips/{code}/messages/{id}` {uid, name, text, img?, ts} — group chat, cuma ahli trip. `img` = gambar JPEG kecil (data URL, < 700 KB) disimpan terus dalam mesej sebab pelan Spark tiada Storage; `text` jadi "📷" kalau tiada caption.
 - `users/{uid}/bags/{code}/items/{id}` — "Beg saya", private
 

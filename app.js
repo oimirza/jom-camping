@@ -54,7 +54,7 @@ const coverArt=(cover,tents,id)=>safeImg(cover)?`<img class="coverimg" src="${es
 /* ---------- state ---------- */
 let db=null,auth=null,me=null /* {uid,name,photo} from Google */,profile=null,profileChecked=false,ready=false;
 let myTrips=new Map(),tripsReady=false;      // code -> {ts}
-let code=null,trip=null,items=new Map(),meals=new Map(),campers=new Map(),exps=new Map(),bag=new Map(),msgs=new Map(),plan=new Map(),camperId=null;
+let code=null,trip=null,items=new Map(),meals=new Map(),campers=new Map(),exps=new Map(),bag=new Map(),msgs=new Map(),plan=new Map(),checks=new Map(),vouches=new Map(),camperId=null;
 let tab='Barang',seg='kongsi',filter='all',gcat='common',day=1,unsubs=[],userUnsubs=[],chatUnsub=null,pendingShare=false;
 let cSel=new Set(),cExtra=[],cInit=false;
 
@@ -85,6 +85,30 @@ $('toastBtn').addEventListener('click',()=>{if(undoFn)undoFn();undoFn=null;$('to
 function guard(){if(!db||!me){flash(t('err.connecting'));return false}return true}
 const onErr=e=>{const c=e&&e.code;if(c==='permission-denied')flash(t('err.denied'));else if(c==='resource-exhausted')flash(t('err.quota'));else flash(t('err.save'))};
 // Writes apply locally at once (works offline at the campsite) and sync when there is signal.
+/* ---------- camp check-in (proof of camping) ---------- */
+// A trip counts as camped when you checked in with GPS during the trip dates and at least one
+// other camper checked in near you (or a crewmate who is verified vouches for you).
+const GRACE=4*864e5,NEAR=1000;
+const dkey=ms=>{const d=new Date(ms);return d.getFullYear()*1e4+(d.getMonth()+1)*100+d.getDate()};
+const skey=s=>s?Number(String(s).replace(/-/g,''))||0:0;
+const tsMs=v=>v&&typeof v.toMillis==='function'?v.toMillis():typeof v==='number'?v:null;
+function geoD(a,b){const r=x=>x*Math.PI/180,dl=r(b.lat-a.lat),dn=r(b.lng-a.lng);
+  const h=Math.sin(dl/2)**2+Math.cos(r(a.lat))*Math.cos(r(b.lat))*Math.sin(dn/2)**2;return 2*6371e3*Math.asin(Math.min(1,Math.sqrt(h)))}
+// uid -> 'gps' (verified), 'vouch' (verified by a crewmate), 'alone' (checked in, nobody near yet)
+function verify(tr,cs,cks,vs){
+  const s=skey(tr?.start),e=skey(tr?.end||tr?.start),ok=new Map(),res=new Map();
+  if(!s)return res;
+  for(const c of cks){const at=c.at,st=tsMs(c.st),u=c.uid||c.id;
+    if(typeof at!=='number'||typeof c.lat!=='number'||typeof c.lng!=='number')continue;
+    const k=dkey(at);if(k<s||k>e)continue;
+    if(st!=null&&(st<at-6e5||st>at+GRACE))continue;   // the server's time has to agree with the phone's
+    ok.set(u,c)}
+  const solo=cs.filter(c=>c.uid).length<=1;
+  for(const [u,c] of ok){const near=[...ok].some(([v,d])=>v!==u&&geoD(c,d)<=NEAR+Math.min((c.acc||0)+(d.acc||0),NEAR));
+    res.set(u,near||solo?'gps':'alone')}
+  for(const v of vs)if(res.get(v.by)==='gps'&&res.get(v.to)!=='gps')res.set(v.to,'vouch');
+  return res}
+const isVer=x=>x==='gps'||x==='vouch';
 function put(path,data){try{db.doc(path).set(data).catch(onErr)}catch(e){onErr(e);return false}return true}
 function del(path){try{db.doc(path).delete().catch(onErr)}catch(e){onErr(e)}}
 const tp=p=>`trips/${code}/${p}`;
@@ -218,7 +242,7 @@ async function loadTrip(c){
 const unread=c=>{const m=lastMsg.get(c);return !!m&&m.uid!==me?.uid&&(m.ts||0)>ls.get('camp.seen.'+c,0)};
 function tripCard(c,tr,locked){const cd=tr&&countdown(tr);
   const inner=`<div class="pic">${coverArt(tr?.cover,tr?.tents||[],'h'+esc(c))}${!locked&&unread(c)?`<span class="tdot" title="${esc(t('home.newMsg'))}" aria-label="${esc(t('home.newMsg'))}"></span>`:''}</div>
-    <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${locked?`<span class="mut sm lock">🔒 ${esc(t('pr.private'))}</span>`:''}</div>`;
+    <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${tr?.ver?`<span class="vchip">✓ ${esc(t('ck.verified'))}</span>`:''}${locked?`<span class="mut sm lock">🔒 ${esc(t('pr.private'))}</span>`:''}</div>`;
   return locked?`<div class="tcard">${inner}</div>`:`<button type="button" class="tcard" data-open="${esc(c)}">${inner}</button>`}
 async function renderHome(){
   drawMe();
@@ -248,15 +272,18 @@ let prUid=null,prSeq=0;
 // What other people see about me lives on my profile doc ("pub"): trip names, places,
 // dates and totals, but never trip codes, so nobody can open a trip from a profile.
 async function loadFull(c){
-  try{const [s,...q]=await Promise.all([db.doc('trips/'+c).get(),...['campers','items','meals','expenses'].map(k=>db.collection(`trips/${c}/${k}`).get())]);
+  try{const [s,...q]=await Promise.all([db.doc('trips/'+c).get(),...['campers','items','meals','expenses','checkins','vouches'].map(k=>db.collection(`trips/${c}/${k}`).get().catch(()=>({docs:[]})))]);
     if(!s.exists)return null;const m=x=>x.docs.map(d=>({id:d.id,...d.data()}));
-    return {trip:s.data(),campers:m(q[0]),items:m(q[1]),meals:m(q[2]),exps:m(q[3])}}catch(e){return null}}
+    return {code:c,trip:s.data(),campers:m(q[0]),items:m(q[1]),meals:m(q[2]),exps:m(q[3]),cks:m(q[4]),vs:m(q[5])}}catch(e){return null}}
 async function computeMine(){
   const all=(await Promise.all([...myTrips.keys()].map(loadFull))).filter(Boolean),n=today(),id=me.uid,mates=new Set(),trips=[];
-  const st={camped:0,upcoming:0,nights:0,led:0,cooked:0,brought:0,bought:0,paid:0,mates:0,longest:0};
-  for(const d of all){const tr=d.trip,s=parseD(tr.start),days=tripDays(tr);
-    trips.push({n:String(tr.name||'').slice(0,50),p:String(tr.place||'').slice(0,60),s:tr.start||'',e:tr.end||'',k:d.campers.length,lead:tr.owner===id});
+  const st={camped:0,upcoming:0,unver:0,nights:0,led:0,cooked:0,brought:0,bought:0,paid:0,mates:0,longest:0};myVer=new Map();
+  for(const d of all){const tr=d.trip,s=parseD(tr.start),days=tripDays(tr),ver=isVer(verify(tr,d.campers,d.cks,d.vs).get(id));
+    myVer.set(d.code,ver);
+    trips.push({n:String(tr.name||'').slice(0,50),p:String(tr.place||'').slice(0,60),s:tr.start||'',e:tr.end||'',k:d.campers.length,lead:tr.owner===id,v:ver?1:0});
     if(s&&s>n){st.upcoming++;continue}
+    // only trips proven with a check-in count towards stats and badges
+    if(!ver){if(s)st.unver++;continue}
     if(s){st.camped++;st.nights+=Math.max(0,days-1);st.longest=Math.max(st.longest,days);if(tr.owner===id)st.led++;
       d.campers.forEach(x=>{if(x.uid&&x.uid!==id)mates.add(x.uid)})}
     st.brought+=d.items.filter(i=>i.who?.includes(id)).length;
@@ -267,7 +294,7 @@ async function computeMine(){
   trips.sort((a,b)=>(b.s||'').localeCompare(a.s||''));
   return {stats:st,trips:trips.slice(0,60),earned:BADGES.filter(b=>st[b.k]>=b.n).map(b=>b.id)};
 }
-let pubBusy=null,pubTimer;
+let pubBusy=null,pubTimer,myVer=new Map();
 // Only once my trip list has loaded, or an empty list would wipe my stats.
 function syncPub(){
   if(!tripsReady)return Promise.resolve(null);
@@ -300,6 +327,7 @@ function renderProfile(own,p,fresh){
       ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
   let h=`<div class="stats">${num(st.camped,t('pr.camped'))}${num(st.nights,t('pr.nights'))}${num(own?st.upcoming:st.led,own?t('pr.upcoming'):t('pr.led'))}</div>`;
+  h+=`<div class="vnote mut sm">✓ ${esc(t(own&&st.unver?'ck.prUnver':'ck.prNote',{n:st.unver||0}))}</div>`;
   // achievements: a row of small icons; tap one for its name, rule and progress
   const list=own?BADGES:shown.map(badge);prStats=st;prEarned=earned;prOwn=own;
   h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.badges'))}</h2>${own?`<span class="mut sm">${earned.size}/${BADGES.length}</span>`:''}</div>
@@ -309,8 +337,8 @@ function renderProfile(own,p,fresh){
   // trips
   h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
   if(own){const codes=[...myTrips.keys()].sort((a,b)=>(tripCache.get(b)?.start||'').localeCompare(tripCache.get(a)?.start||''));
-    h+=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,tripCache.get(c))).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`}
-  else h+=trips.map((x,i)=>tripCard('p'+i,{name:x.n,place:x.p,start:x.s,end:x.e,tents:Array.from({length:Math.min(x.k||1,9)},(_,k)=>COLORS[k%COLORS.length])},true)).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`;
+    h+=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,{...tripCache.get(c),ver:myVer.get(c)})).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`}
+  else h+=trips.map((x,i)=>tripCard('p'+i,{name:x.n,place:x.p,start:x.s,end:x.e,ver:!!x.v,tents:Array.from({length:Math.min(x.k||1,9)},(_,k)=>COLORS[k%COLORS.length])},true)).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`;
   h+='</div></div>';
   $('prBody').innerHTML=h;drawLangs();
   if(own){Promise.all([...myTrips.keys()].filter(c=>!tripCache.has(c)).map(loadTrip)).then(r=>{if(r.some(Boolean)&&prUid===me.uid&&!$('pProfile').hidden)renderProfile(true,profile,fresh)})}
@@ -431,12 +459,14 @@ async function deleteAccount(){
       if(ts.exists){const tr=ts.data(),cs=(await ids(`trips/${c}/campers`)).map(d=>({id:d.id,...d.data()}));
         const others=cs.filter(x=>x.uid&&x.uid!==uid).sort((a,b)=>(a.ts||0)-(b.ts||0)),mine=cs.some(x=>x.id===uid);
         if(tr.owner===uid&&!others.length){   // I'm the only account in it: the trip goes
-          for(const col of ['items','meals','expenses','plan','messages'])for(const d of await ids(`trips/${c}/${col}`))ops.push([`trips/${c}/${col}/${d.id}`,null]);
+          for(const col of ['items','meals','expenses','plan','messages','checkins','vouches'])for(const d of await ids(`trips/${c}/${col}`))ops.push([`trips/${c}/${col}/${d.id}`,null]);
           for(const x of cs)if(x.id!==uid)ops.push([`trips/${c}/campers/${x.id}`,null]);
           if(mine)ops.push([`trips/${c}/campers/${uid}`,null]);ops.push(['trips/'+c,null]);
         }else{
           if(tr.owner===uid)await db.commit([['trips/'+c,{...tr,owner:others[0].uid}]]);   // hand the trip over
           if(mine){for(const d of await ids(`trips/${c}/messages`))if(d.data().uid===uid)ops.push([`trips/${c}/messages/${d.id}`,null]);
+            ops.push([`trips/${c}/checkins/${uid}`,null]);   // my location goes with my account
+            for(const d of await ids(`trips/${c}/vouches`))if(d.data().by===uid)ops.push([`trips/${c}/vouches/${d.id}`,null]);
             ops.push([`trips/${c}/campers/${uid}`,null])}
         }}
       for(const d of await ids(`users/${uid}/bags/${c}/items`))ops.push([`users/${uid}/bags/${c}/items/${d.id}`,null]);
@@ -486,7 +516,7 @@ $('createForm').addEventListener('submit',async e=>{e.preventDefault();if(!guard
 });
 
 /* ---------- open / join trip ---------- */
-function closeTrip(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];stopChat();code=null;trip=null;items=new Map();meals=new Map();campers=new Map();exps=new Map();bag=new Map();plan=new Map();camperId=null}
+function closeTrip(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];stopChat();code=null;trip=null;items=new Map();meals=new Map();campers=new Map();exps=new Map();bag=new Map();plan=new Map();checks=new Map();vouches=new Map();camperId=null}
 let loadTimer;
 function openTrip(c){
   if(code===c&&trip){if($('pTrip').hidden&&$('pJoin').hidden)show(camperId?'pTrip':'pJoin');return}
@@ -518,6 +548,8 @@ function openTrip(c){
   coll('meals',m=>meals=m,()=>{renderMenu();renderStats();renderCampers();renderPlan()});
   coll('expenses',m=>exps=m,renderMoney);
   coll('plan',m=>plan=m,renderPlan);
+  coll('checkins',m=>checks=m,ckChanged);
+  coll('vouches',m=>vouches=m,ckChanged);
   unsubs.push(db.collection(bagPath()).onSnapshot(s=>{bag=new Map(s.docs.map(d=>[d.id,{id:d.id,...d.data()}]));renderBag()},()=>{}));
 }
 let peeking=false;
@@ -572,6 +604,7 @@ function renderHead(){
       <span class="tt"><b>${esc(trip.name)}</b><small>${esc([when,cd?.t].filter(Boolean).join(' · ')||t('trip.details'))}</small></span>
     </button>
     <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
+    ${ckBar()}
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
 }
 function tripSums(){
@@ -590,11 +623,57 @@ function infoSheet(){
       ${trip.place?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a></div>`:''}
       <div>🎒 ${esc(t('info.sum',{a:s.has,b:s.gear,m:s.planned,c:s.campers}))}</div>
     </div>
+    ${ckBox()}
     <div class="infobtns"><button type="button" class="btn pri" data-inf="share">${esc(t('trip.invite'))}</button>${trip.start?`<button type="button" class="btn" data-inf="cal">${esc(t('cal.add'))}</button>`:''}${isOwner()?`<button type="button" class="btn" data-inf="edit">${esc(t('trip.edit'))}</button>`:''}</div>
     ${closeFoot()}`,null);
+  const cb=$('sheetForm').querySelector('.ckbox');if(cb)cb.onclick=ckClick;
   $('sheetForm').querySelector('.infobtns').onclick=e=>{const x=e.target.closest('[data-inf]');if(!x)return;const k=x.dataset.inf;
     if(k==='share')shareSheet();if(k==='cal')calSheet();if(k==='edit'&&guard()&&isOwner())tripSheet()};
 }
+// Check-in is open on the trip's own days (phone's local date). It can be saved without signal
+// and goes up later; the rules accept it until a few days after the trip.
+function ckState(){
+  const s=skey(trip?.start),e=skey(trip?.end||trip?.start),k=dkey(Date.now());
+  const res=verify(trip,[...campers.values()],[...checks.values()],[...vouches.values()]);
+  return {res,open:!!s&&k>=s&&k<=e,started:!!s&&k>=s,after:!!s&&k>e,mine:camperId?res.get(camperId):undefined,have:checks.has(me?.uid)}}
+function ckBar(){
+  if(!trip||!camperId)return '';const c=ckState();
+  if(!c.open||isVer(c.mine))return '';
+  if(!c.have)return `<div class="ckbar"><span>📍 ${esc(t('ck.barAsk'))}</span><button class="btn pri" type="button" data-ck="go">${esc(t('ck.btn'))}</button></div>`;
+  return `<div class="ckbar wait"><span>⏳ ${esc(t('ck.barWait'))}</span><button class="btn" type="button" data-ck="info">${esc(t('ck.see'))}</button></div>`}
+function ckBox(){
+  if(!trip||!trip.start)return '';const c=ckState();
+  if(!c.started)return `<div class="ckbox"><h3>📍 ${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.opens',{d:dateLine({start:trip.start})}))}</div></div>`;
+  const vouchOk=c.mine==='gps'&&(c.open||c.after&&Date.now()<+parseD(trip.end||trip.start)+GRACE-864e5);
+  const rows=sortBy(campers,byTs).filter(x=>x.uid).map(x=>{const r=c.res.get(x.uid),mine=x.uid===me.uid;
+    const by=[...vouches.values()].find(v=>v.to===x.uid&&c.res.get(v.by)==='gps');
+    const st=r==='gps'?`<span class="ckst ok">✓ ${esc(t('ck.verified'))}</span>`
+      :r==='vouch'?`<span class="ckst ok">✓ ${esc(t('ck.vouchedBy',{n:campers.get(by?.by)?.name||'?'}))}</span>`
+      :r==='alone'?`<span class="ckst">📍 ${esc(t('ck.alone'))}</span>`:`<span class="ckst no">${esc(t('ck.notYet'))}</span>`;
+    const myV=vouches.get(x.uid+'_'+me.uid);
+    const act=mine?(c.open&&!isVer(r)?`<button type="button" class="btn pri sm" data-ck="go">${esc(t(checks.has(me.uid)?'ck.again':'ck.btn'))}</button>`:'')
+      :myV?`<button type="button" class="btn sm" data-ck="unvouch" data-u="${esc(x.uid)}">${esc(t('ck.unvouch'))}</button>`
+      :vouchOk&&!isVer(r)?`<button type="button" class="btn sm" data-ck="vouch" data-u="${esc(x.uid)}">${esc(t('ck.vouch'))}</button>`:'';
+    return `<div class="ckrow">${av(x.id)}<div class="grow"><b>${esc(x.name)}${mine?' · '+esc(t('camp.you')):''}</b>${st}</div>${act}</div>`}).join('');
+  return `<div class="ckbox"><h3>📍 ${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.how'))}</div>${rows}</div>`}
+function ckChanged(){renderHead();if($('sheet').open&&$('sheetForm').querySelector('.ckbox'))infoSheet();if(prUid===me?.uid)schedulePub()}
+let ckBusy=false;
+function checkIn(){
+  if(!guard()||!camperId||ckBusy)return;
+  if(!navigator.geolocation){flash(t('ck.noGeo'));return}
+  ckBusy=true;flash(t('ck.locating'));
+  navigator.geolocation.getCurrentPosition(p=>{ckBusy=false;const c=p.coords,r=x=>Math.round(x*1e5)/1e5;
+    if(!ckState().open){flash(t('ck.closed'));return}
+    put(tp('checkins/'+me.uid),{uid:me.uid,lat:r(c.latitude),lng:r(c.longitude),acc:Math.round(c.accuracy||0),at:Date.now(),st:db.now()});
+    flash(t(navigator.onLine===false?'ck.savedOff':'ck.saved'))},
+    e=>{ckBusy=false;flash(t(e.code===1?'ck.denied':'ck.noFix'))},
+    {enableHighAccuracy:true,timeout:60000,maximumAge:120000})}
+function ckClick(e){const b=e.target.closest('[data-ck]');if(!b)return;const k=b.dataset.ck,u=b.dataset.u;
+  if(k==='go')checkIn();
+  else if(k==='info')infoSheet();
+  else if(k==='vouch'&&guard()){put(tp('vouches/'+u+'_'+me.uid),{to:u,by:me.uid,st:db.now()});flash(t('ck.vouched',{n:campers.get(u)?.name||''}))}
+  else if(k==='unvouch'&&guard())del(tp('vouches/'+u+'_'+me.uid))}
+document.addEventListener('click',e=>{if(e.target.closest('#tHead [data-ck]'))ckClick(e)});
 function renderStats(){$('tStats').innerHTML=''}  // the stat cards moved into the trip details sheet
 document.addEventListener('click',e=>{if(e.target.closest('#hInfo'))infoSheet();if(e.target.closest('#hShare'))shareSheet();if(e.target.closest('#hCal'))calSheet();if(e.target.closest('#hMore'))tripMenu();if(e.target.closest('#peekJoin')||e.target.closest('#chatJoin')){show('pJoin');renderJoin()}});
 
@@ -951,7 +1030,7 @@ function leaveSheet(){
 function deleteTrip(){
   const c=code,ops=[];
   for(const x of campers.values())if(x.uid)ops.push([`profiles/${x.uid}/trips/${c}`,null]);
-  for(const [col,m] of [['items',items],['meals',meals],['expenses',exps],['plan',plan],['messages',msgs]])for(const id of m.keys())ops.push([`trips/${c}/${col}/${id}`,null]);
+  for(const [col,m] of [['items',items],['meals',meals],['expenses',exps],['plan',plan],['messages',msgs],['checkins',checks],['vouches',vouches]])for(const id of m.keys())ops.push([`trips/${c}/${col}/${id}`,null]);
   for(const id of campers.keys())if(id!==me.uid)ops.push([`trips/${c}/campers/${id}`,null]);
   ops.push([`trips/${c}/campers/${me.uid}`,null],['trips/'+c,null]);
   db.batch(ops,onErr);tripCache.delete(c);location.hash='';flash(t('trip.deleted'));

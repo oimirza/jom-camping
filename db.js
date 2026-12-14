@@ -4,7 +4,7 @@
 // Both expose the same small API:
 //   db.doc(path).set/get/delete/onSnapshot, db.collection(path).get/onSnapshot/doc(id)/latest(field),
 //   db.batch([[path, data | null], ...], onErr)   (null deletes; returns at once)
-//   db.commit(ops) waits until written (throws on failure); auth.reauth(), auth.deleteAccount()
+//   db.commit(ops) waits until written (throws on failure); db.now() = server time; auth.reauth(), auth.deleteAccount()
 //   auth.onChange(cb), auth.signIn(), auth.signOut()
 const V = new URL(import.meta.url).search; // same ?v= as app.js
 
@@ -54,7 +54,7 @@ function localDB() {
     async reauth() {},
     async deleteAccount() { ls.del('camp.devuser'); emit(); },
   };
-  return { db: { doc, collection: coll, batch, commit, mode: 'local' }, auth };
+  return { db: { doc, collection: coll, batch, commit, now: () => Date.now(), mode: 'local' }, auth };
 }
 
 export async function initDB() {
@@ -140,7 +140,8 @@ export async function initDB() {
         await b.commit();
       }
     };
-    return { db: { doc, collection: coll, batch, commit, mode: 'firebase' }, auth };
+    // server time: Firestore fills it in when the write reaches the server (rules can check it)
+    return { db: { doc, collection: coll, batch, commit, now: () => fs.serverTimestamp(), mode: 'firebase' }, auth };
   } catch (e) {
     console.error('Firebase gagal:', e);
     const l = localDB();
