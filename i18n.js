@@ -44,6 +44,7 @@ const EN = {
 
   'home.create': '+ New trip',
   'home.join': 'Join trip',
+  'home.joinShort': 'Join',
   'home.install': 'Install Jom Camping',
   'home.installSub': 'Open it from your home screen like a normal app. Works with no signal at the campsite.',
   'home.installBtn': 'Install',
@@ -523,6 +524,7 @@ const MS = {
 
   'home.create': '+ Buat trip',
   'home.join': 'Join trip',
+  'home.joinShort': 'Join',
   'home.install': 'Pasang Jom Camping',
   'home.installSub': 'Buka terus dari skrin utama, macam app biasa. Jalan walaupun tiada line di tapak camping.',
   'home.installBtn': 'Pasang',

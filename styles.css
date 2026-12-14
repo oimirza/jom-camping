@@ -556,3 +556,14 @@ body.moving{overscroll-behavior:none}
 /* toast: smaller, see-through, tidy */
 .toast{background:rgba(21,36,27,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;line-height:1.35;padding:8px 14px;border-radius:12px;max-width:min(340px,calc(100% - 32px));box-shadow:0 6px 20px rgba(0,0,0,.12);text-align:center;justify-content:center}
 .toast button{font-size:13px;min-height:30px;padding:0 4px}
+/* home: slim header, no cover */
+#pHome .hbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;max-width:720px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 12px;background:rgba(242,246,239,.9);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#pHome .brand{display:flex;align-items:center;gap:8px;font-size:24px;margin:0;white-space:nowrap;min-width:0}
+#pHome .blogo{display:grid;place-items:center;width:36px;height:36px;border-radius:11px;background:var(--acc);font-size:19px;font-style:normal;flex:none}
+#pHome .hacts{display:flex;gap:8px;flex:none}
+#pHome .hacts .btn{min-height:40px;padding:0 14px;font-size:14px}
+#pHome .hbody{padding-top:4px}
+@media (min-width:900px){#pHome .hbar{max-width:980px}}
+#pHome .brand{font-size:21px;gap:7px}
+#pHome .blogo{width:32px;height:32px;font-size:17px;border-radius:10px}
+.vchip{width:fit-content;align-self:flex-start;justify-self:start}

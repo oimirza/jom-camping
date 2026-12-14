@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=34">
+<link rel="stylesheet" href="styles.css?v=36">
 </head>
 <body>
 <div id="app">
@@ -59,16 +59,16 @@
 </section>
 
 <section id="pHome" hidden>
-  <div class="hhero" id="homeHero">
+  <header class="hbar" id="homeHero">
     <!-- kept hidden: an older cached app.js still looks for it -->
     <button class="me-btn" type="button" id="meBtn" hidden></button>
-    <div class="ttl"><h1>Jom Camping</h1><p data-t="app.tagline"></p></div>
-  </div>
-  <div class="wrap hbody">
-    <div class="acts2">
+    <h1 class="brand"><span class="blogo" aria-hidden="true">⛺</span>Jom Camping</h1>
+    <div class="hacts">
+      <button class="btn" id="goJoin" type="button" data-t="home.joinShort"></button>
       <button class="btn pri" id="goCreate" type="button" data-t="home.create"></button>
-      <button class="btn dark" id="goJoin" type="button" data-t="home.join"></button>
     </div>
+  </header>
+  <div class="wrap hbody">
     <div class="ro" id="demoBar" hidden></div>
     <div class="card install" id="installBox" hidden><div class="grow"><b data-t="home.install"></b><div class="mut sm" data-t="home.installSub"></div></div><button class="btn pri" type="button" id="installBtn" data-t="home.installBtn"></button><button class="x" type="button" id="installX" aria-label="×">×</button></div>
     <form class="card joinbox" id="joinForm" hidden autocomplete="off">
@@ -192,8 +192,8 @@
 <dialog id="sheet"><form class="sh" id="sheetForm" method="dialog" autocomplete="off"></form></dialog>
 <div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn" data-t="undo"></button></div>
 
-<script src="qrcode.js?v=34"></script>
+<script src="qrcode.js?v=36"></script>
 <!-- ?v= is set by bump.sh on every release, so a page never runs with older cached files -->
-<script type="module" src="app.js?v=34"></script>
+<script type="module" src="app.js?v=36"></script>
 </body>
 </html>

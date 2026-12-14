@@ -231,7 +231,6 @@ function updateMe(patch,quiet){
 }
 
 /* ---------- home ---------- */
-$('homeHero').insertAdjacentHTML('beforeend','<div class="cover">'+scene(['#e4572e','#f2a541','#2e86ab','#7b2cbf','#17a398'],'home')+'</div>');
 const tripCache=new Map(),lastMsg=new Map(); // code -> newest chat message {uid, ts}
 async function loadTrip(c){
   if(tripCache.has(c))return tripCache.get(c);
@@ -249,7 +248,7 @@ async function renderHome(){
   const codes=[...myTrips.keys()].sort((a,b)=>(myTrips.get(b).ts||0)-(myTrips.get(a).ts||0));
   $('tripCount').textContent=codes.length?t('trips.n',{n:codes.length}):'';
   if(!codes.length){$('tripList').innerHTML=`<div class="card empty"><h3 style="margin-bottom:6px">${esc(t('home.emptyTitle'))}</h3>${esc(t('home.empty'))}</div>`;return}
-  const draw=()=>{$('tripList').innerHTML=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,tripCache.get(c))).join('')||`<div class="card empty">${esc(t('home.emptyShort'))}</div>`};
+  const draw=()=>{$('tripList').innerHTML=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,{...tripCache.get(c),ver:myVer.get(c)})).join('')||`<div class="card empty">${esc(t('home.emptyShort'))}</div>`};
   draw();
   await Promise.all(codes.map(loadTrip));
   draw();
@@ -302,6 +301,7 @@ function syncPub(){
   pubBusy=(async()=>{try{const pub=await computeMine();
     if(profile?.named&&JSON.stringify(pub)!==JSON.stringify(profile.pub||null)){profile={...profile,pub};put('profiles/'+me.uid,profile)}
     if(me&&prUid===me.uid&&!$('pProfile').hidden)renderProfile(true,profile,pub);
+    if(!$('pHome').hidden)renderHome();
     return pub}catch(e){return null}finally{pubBusy=null}})();
   return pubBusy}
 function schedulePub(ms=4000){clearTimeout(pubTimer);pubTimer=setTimeout(()=>{if(me&&profile?.named)syncPub()},ms)}
@@ -334,12 +334,12 @@ function renderProfile(own,p,fresh){
     ${list.length?`<div class="bicons">${list.map(b=>{const got=earned.has(b.id),on=shown.includes(b.id);
       return `<button type="button" class="bic${got?' got':''}${own&&on?' on':''}" data-bdg="${b.id}" title="${esc(t('b.'+b.id))}" aria-label="${esc(t('b.'+b.id))}">${b.icon}</button>`}).join('')}</div>`
       :`<div class="mut sm" style="margin-top:6px">${esc(t('pr.noBadgesShown'))}</div>`}</div>`;
-  // trips
-  h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
+  // trips: others see my trip history here; my own trips are in the Trips tab already
+  if(!own){h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
   if(own){const codes=[...myTrips.keys()].sort((a,b)=>(tripCache.get(b)?.start||'').localeCompare(tripCache.get(a)?.start||''));
     h+=codes.filter(c=>!tripCache.get(c)?.missing).map(c=>tripCard(c,{...tripCache.get(c),ver:myVer.get(c)})).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`}
   else h+=trips.map((x,i)=>tripCard('p'+i,{name:x.n,place:x.p,start:x.s,end:x.e,ver:!!x.v,tents:Array.from({length:Math.min(x.k||1,9)},(_,k)=>COLORS[k%COLORS.length])},true)).join('')||`<div class="card empty">${esc(t('pr.noTrips'))}</div>`;
-  h+='</div></div>';
+  h+='</div></div>'}
   $('prBody').innerHTML=h;drawLangs();
   if(own){Promise.all([...myTrips.keys()].filter(c=>!tripCache.has(c)).map(loadTrip)).then(r=>{if(r.some(Boolean)&&prUid===me.uid&&!$('pProfile').hidden)renderProfile(true,profile,fresh)})}
 }
@@ -658,7 +658,7 @@ function ckBox(){
       :vouchOk&&!isVer(r)?`<button type="button" class="btn sm" data-ck="vouch" data-u="${esc(x.uid)}">${esc(t('ck.vouch'))}</button>`:'';
     return `<div class="ckrow">${av(x.id)}<div class="grow"><b>${esc(x.name)}${mine?' · '+esc(t('camp.you')):''}</b>${st}</div>${act}</div>`}).join('');
   return `<div class="ckbox"><h3>📍 ${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.how'))}</div>${rows}</div>`}
-function ckChanged(){renderHead();if($('sheet').open&&$('sheetForm').querySelector('.ckbox'))infoSheet();if(prUid===me?.uid)schedulePub()}
+function ckChanged(){renderHead();if($('sheet').open&&$('sheetForm').querySelector('.ckbox'))infoSheet();if(me)schedulePub()}
 let ckBusy=false;
 function checkIn(){
   if(!guard()||!camperId||ckBusy)return;
