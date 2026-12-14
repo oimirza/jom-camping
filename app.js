@@ -20,10 +20,10 @@ const catL=c=>t('cat.'+c),slotL=s=>t('slot.'+s);
 const NAME_MAX=24,MSG_MAX=1000;
 // Achievements, worked out from a person's own camping history.
 const BADGES=[
-  {id:'first',icon:'⛺',k:'camped',n:1},{id:'certified',icon:'🏅',k:'camped',n:3},{id:'veteran',icon:'🏔️',k:'camped',n:10},
-  {id:'leader',icon:'🧭',k:'led',n:1},{id:'cooker',icon:'🍳',k:'cooked',n:5},{id:'provider',icon:'🎒',k:'brought',n:20},
-  {id:'runner',icon:'🛒',k:'bought',n:10},{id:'banker',icon:'💰',k:'paid',n:5},{id:'squad',icon:'🔥',k:'mates',n:10},
-  {id:'longhaul',icon:'🌄',k:'longest',n:4},{id:'stargazer',icon:'🌙',k:'nights',n:10}];
+  {id:'first',icon:'tent',k:'camped',n:1},{id:'certified',icon:'award',k:'camped',n:3},{id:'veteran',icon:'mountain',k:'camped',n:10},
+  {id:'leader',icon:'compass',k:'led',n:1},{id:'cooker',icon:'chef',k:'cooked',n:5},{id:'provider',icon:'backpack',k:'brought',n:20},
+  {id:'runner',icon:'cart',k:'bought',n:10},{id:'banker',icon:'wallet',k:'paid',n:5},{id:'squad',icon:'users',k:'mates',n:10},
+  {id:'longhaul',icon:'sunrise',k:'longest',n:4},{id:'stargazer',icon:'star',k:'nights',n:10}];
 const badge=id=>BADGES.find(b=>b.id===id);
 
 /* ---------- scene: every camper is a tent ---------- */
@@ -49,7 +49,53 @@ function scene(tents,id){
 }
 
 // A trip or profile can have its own cover photo; otherwise the drawing.
-const BRAND='<span class="brand jcb"><span class="blogo" aria-hidden="true">⛺</span>Jom Camping</span>';
+// Line icons (24x24 strokes) used across the app instead of emoji.
+const ICONS={tent:'<path d="M3.5 21 14 3"/><path d="M20.5 21 10 3"/><path d="M15.5 21 12 15l-3.5 6"/><path d="M2 21h20"/>',
+  pin:'<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
+  calendar:'<rect width="18" height="18" x="3" y="4" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+  backpack:'<path d="M4 10a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v10a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2Z"/><path d="M8 10h8M8 18h8M8 22v-6a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v6M9 6V4a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2"/>',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+  search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+  pot:'<path d="M2 12h20M20 12v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8M4 8l16-4M8.86 6.78l-.45-1.81a2 2 0 0 1 1.45-2.43l1.94-.48a2 2 0 0 1 2.43 1.46l.45 1.8"/>',
+  cup:'<path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/><path d="M6 2v2M10 2v2M14 2v2"/>',
+  sunrise:'<path d="M12 2v8M4.93 10.93l1.41 1.41M2 18h2M20 18h2M19.07 10.93l-1.41 1.41M22 22H2M8 6l4-4 4 4M16 18a4 4 0 0 0-8 0"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>',
+  utensils:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2M7 2v20M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  moon:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>',
+  car:'<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>',
+  crown:'<path d="m2 4 3 12h14l3-12-6 7-4-7-4 7-6-7zM5 20h14"/>',
+  flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+  cart:'<circle cx="8" cy="21" r="1"/><circle cx="19" cy="21" r="1"/><path d="M2.05 2.05h2l2.66 12.42a2 2 0 0 0 2 1.58h9.78a2 2 0 0 0 1.95-1.57l1.65-7.43H5.12"/>',
+  award:'<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
+  mountain:'<path d="m8 3 4 8 5-5 5 15H2L8 3z"/>',
+  compass:'<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36 6.36-2.12z"/>',
+  chef:'<path d="M17 21a1 1 0 0 0 1-1v-5.35c0-.46.32-.84.73-1.04a4 4 0 0 0-2.14-7.59 5 5 0 0 0-9.18 0 4 4 0 0 0-2.14 7.59c.41.2.73.58.73 1.04V20a1 1 0 0 0 1 1Z"/><path d="M6 17h12"/>',
+  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
+  users:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/>',
+  star:'<path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/>',
+  link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+  chat:'<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+  edit:'<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
+  image:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.09-3.09a2 2 0 0 0-2.82 0L6 21"/>',
+  undo:'<path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/>',
+  camera:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3"/>',
+  waves:'<path d="M2 6c.6.5 1.2 1 2.5 1C7 7 7 5 9.5 5c2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 12c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1M2 18c.6.5 1.2 1 2.5 1 2.5 0 2.5-2 5-2 2.6 0 2.4 2 5 2 2.5 0 2.5-2 5-2 1.3 0 1.9.5 2.5 1"/>',
+  dice:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M8 8h.01M16 8h.01M12 12h.01M8 16h.01M16 16h.01"/>',
+  pray:'<path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/><path d="M19 3v4M21 5h-4"/>',
+  film:'<rect width="18" height="18" x="3" y="3" rx="2"/><path d="M7 3v18M17 3v18M3 7.5h4M3 12h18M3 16.5h4M17 7.5h4M17 16.5h4"/>',
+  fish:'<path d="M6.5 12c.94-3.46 4.94-6 8.5-6 3.56 0 6.06 2.54 7 6-.94 3.47-3.44 6-7 6s-7.56-2.53-8.5-6Z"/><path d="M18 12v.5M16 17.93a9.77 9.77 0 0 1 0-11.86M7 10.67C7 8 5.58 5.97 2.73 5.5c-1 1.5-1 5 .23 6.5-1.24 1.5-1.24 5-.23 6.5C5.58 18.03 7 16 7 13.33"/>',
+  bed:'<path d="M2 4v16M2 8h18a2 2 0 0 1 2 2v10M2 17h20M6 8v9"/>',
+  dot:'<circle cx="12" cy="12" r="4"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>'};
+const ic=(n,cls='')=>ICONS[n]?`<svg class="ic ${cls}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`:'';
+// a plan activity icon: one of ours, or what someone typed in older versions
+const ACT_ICONS=['pin','waves','dice','pray','film','mountain','flame','fish','tent','car','bed','utensils','star','users'];
+// activities saved by older versions carry an emoji; show the matching line icon instead
+const OLD_ICO={'📍':'pin','🏞️':'waves','🏞':'waves','🎲':'dice','🕌':'pray','🎬':'film','🥾':'mountain','🔥':'flame','🎣':'fish','⛺':'tent','🚗':'car','😴':'bed'};
+const actIco=k=>ICONS[k]?ic(k):OLD_ICO[k]?ic(OLD_ICO[k]):ic('dot');
+const BRAND='<span class="brand jcb"><span class="blogo" aria-hidden="true"><svg class=\"ic\" viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M3.5 21 14 3\"/><path d=\"M20.5 21 10 3\"/><path d=\"M15.5 21 12 15l-3.5 6\"/><path d=\"M2 21h20\"/></svg></span>Jom Camping</span>';
 const coverArt=(cover,tents,id)=>safeImg(cover)?`<img class="coverimg" src="${esc(cover)}" alt="">`:scene(tents,id);
 
 /* ---------- state ---------- */
@@ -242,7 +288,7 @@ async function loadTrip(c){
 const unread=c=>{const m=lastMsg.get(c);return !!m&&m.uid!==me?.uid&&(m.ts||0)>ls.get('camp.seen.'+c,0)};
 function tripCard(c,tr,locked){const cd=tr&&countdown(tr);
   const inner=`<div class="pic">${coverArt(tr?.cover,tr?.tents||[],'h'+esc(c))}${!locked&&unread(c)?`<span class="tdot" title="${esc(t('home.newMsg'))}" aria-label="${esc(t('home.newMsg'))}"></span>`:''}</div>
-    <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${tr?.ver?`<span class="vchip">✓ ${esc(t('ck.verified'))}</span>`:''}${locked?`<span class="mut sm lock">🔒 ${esc(t('pr.private'))}</span>`:''}</div>`;
+    <div class="tx"><h3 class="wrapname">${esc(tr?.name||c)}</h3><div class="mut sm">${esc([dateLine(tr),tr?.place].filter(Boolean).join(' · ')||t('code.n',{code:c}))}</div>${cd?`<span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}${tr?.ver?`<span class="vchip">✓ ${esc(t('ck.verified'))}</span>`:''}${locked?`<span class="mut sm lock">${ic('lock')} ${esc(t('pr.private'))}</span>`:''}</div>`;
   return locked?`<div class="tcard">${inner}</div>`:`<button type="button" class="tcard" data-open="${esc(c)}">${inner}</button>`}
 // Home is about now and next: the trip happening now (or the next one) with what still needs doing,
 // big New trip / Join buttons, then other trips coming up. Past trips live in the profile.
@@ -265,7 +311,7 @@ async function renderHome(){
     const rest=order.slice(1);
     $('upHead').hidden=!rest.length;$('tripCount').textContent=rest.length?String(rest.length):'';
     $('tripList').innerHTML=rest.map(([c,tr])=>tripCard(c,{...tr,ver:myVer.get(c)})).join('');
-    $('pastHint').innerHTML=past.length?`<a class="pasthint" href="#me">🏕️ ${esc(t('home.pastHint',{n:past.length}))} →</a>`:'';
+    $('pastHint').innerHTML=past.length?`<a class="pasthint" href="#me">${esc(t('home.pastHint',{n:past.length}))} →</a>`:'';
     if(feat)loadGearOpen(feat[0]);
   };
   if(codes.some(c=>tripCache.has(c)))draw();else if(codes.length)$('nowCard').innerHTML=`<div class="load">${esc(t('login.loading'))}</div>`;else draw();
@@ -285,16 +331,16 @@ async function loadGearOpen(c){
     gearOpenCache.set(c,{n,total:s.docs.length,at:Date.now()});
     const el=document.querySelector(`#nowCard [data-gear="${c}"]`);if(el)el.outerHTML=gearPill(c)}catch(e){}}
 function gearPill(c){const g=gearOpenCache.get(c);if(!g||g.n==null||!g.total)return `<span data-gear="${esc(c)}"></span>`;
-  return g.n?`<span class="npill warn" data-gear="${esc(c)}">🎒 ${esc(t('now.gearOpen',{n:g.n}))}</span>`:`<span class="npill ok" data-gear="${esc(c)}">✓ ${esc(t('now.allGear'))}</span>`}
+  return g.n?`<span class="npill warn" data-gear="${esc(c)}">${ic('backpack')} ${esc(t('now.gearOpen',{n:g.n}))}</span>`:`<span class="npill ok" data-gear="${esc(c)}">✓ ${esc(t('now.allGear'))}</span>`}
 function nowCard(c,tr){const cd=countdown(tr),ph=tripPhase(tr),ver=myVer.get(c);
-  const ck=ph==='now'?(ver?`<span class="npill ok">✓ ${esc(t('ck.verified'))}</span>`:`<button type="button" class="btn pri nck" data-nowck="${esc(c)}">📍 ${esc(t('ck.btn'))}</button>`):'';
+  const ck=ph==='now'?(ver?`<span class="npill ok">✓ ${esc(t('ck.verified'))}</span>`:`<button type="button" class="btn pri nck" data-nowck="${esc(c)}">${ic('pin')} ${esc(t('ck.btn'))}</button>`):'';
   return `<div class="nowcard">
     <button type="button" class="nowpic" data-open="${esc(c)}" aria-label="${esc(tr.name)}">${coverArt(tr.cover,tr.tents||[],'n'+esc(c))}</button>
     <div class="nowtx">
       <div class="nowk">${esc(ph==='now'?(cd?.t||''):t('now.next')+(cd?' · '+cd.t:''))}</div>
       <button type="button" class="nowname" data-open="${esc(c)}"><h3 class="wrapname">${esc(tr.name)}</h3></button>
       <div class="mut sm">${esc([dateLine(tr),tr.place].filter(Boolean).join(' · '))}</div>
-      <div class="npills">${gearPill(c)}${unread(c)?`<span class="npill info">💬 ${esc(t('home.newMsg'))}</span>`:''}</div>
+      <div class="npills">${gearPill(c)}${unread(c)?`<span class="npill info">${ic('chat')} ${esc(t('home.newMsg'))}</span>`:''}</div>
       <div class="nowacts">${ck}<button type="button" class="btn" data-open="${esc(c)}">${esc(t('now.open'))} →</button></div>
     </div></div>`}
 let pendingCk=false;
@@ -366,7 +412,7 @@ function renderProfile(own,p,fresh){
   $('prHero').innerHTML=`<div class="hbar">${own?BRAND:''}${own?`<button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}${own?'':BRAND+'<span class="hsp"></span>'}</div><div class="in">
     <div class="cover">${coverArt(own?profile?.cover:p?.cover,tents.length?tents:[COLORS[0]],'pr')}</div>
     <div class="who">${avatar(name,COLORS[0],photo,2)}<div class="grow"><h1 class="wrapname">${esc(name)}</h1>
-      ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
+      ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${ic(badge(x).icon)} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;
   const num=(v,l)=>`<div class="stat"><b>${esc(v??0)}</b><span>${esc(l)}</span></div>`;
   let h=`<div class="stats">${num(st.camped,t('pr.camped'))}${num(st.nights,t('pr.nights'))}${num(own?st.upcoming:st.led,own?t('pr.upcoming'):t('pr.led'))}</div>`;
   h+=`<div class="vnote mut sm">✓ ${esc(t(own&&st.unver?'ck.prUnver':'ck.prNote',{n:st.unver||0}))}</div>`;
@@ -374,7 +420,7 @@ function renderProfile(own,p,fresh){
   const list=own?BADGES:shown.map(badge);prStats=st;prEarned=earned;prOwn=own;
   h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.badges'))}</h2>${own?`<span class="mut sm">${earned.size}/${BADGES.length}</span>`:''}</div>
     ${list.length?`<div class="bicons">${list.map(b=>{const got=earned.has(b.id),on=shown.includes(b.id);
-      return `<button type="button" class="bic${got?' got':''}${own&&on?' on':''}" data-bdg="${b.id}" title="${esc(t('b.'+b.id))}" aria-label="${esc(t('b.'+b.id))}">${b.icon}</button>`}).join('')}</div>`
+      return `<button type="button" class="bic${got?' got':''}${own&&on?' on':''}" data-bdg="${b.id}" title="${esc(t('b.'+b.id))}" aria-label="${esc(t('b.'+b.id))}">${ic(b.icon)}</button>`}).join('')}</div>`
       :`<div class="mut sm" style="margin-top:6px">${esc(t('pr.noBadgesShown'))}</div>`}</div>`;
   // trip history: what others see on my profile (mine can be opened)
   {h+=`<div class="sect"><div class="row"><h2>${esc(t('pr.trips'))}</h2><span class="mut sm">${esc(t('trips.n',{n:own?myTrips.size:trips.length}))}</span></div><div class="trips" id="prTrips">`;
@@ -387,7 +433,7 @@ function renderProfile(own,p,fresh){
 }
 let prStats={},prEarned=new Set(),prOwn=false;
 function badgeSheet(id){const b=badge(id);if(!b)return;const got=prEarned.has(id),on=(profile?.show||[]).includes(id),v=Math.min(prStats[b.k]||0,b.n);
-  openSheet(`<div class="bsheet"><span class="bic big${got?' got':''}">${b.icon}</span><h2>${esc(t('b.'+id))}</h2><div class="mut">${esc(t('bd.'+id,{n:b.n}))}</div>
+  openSheet(`<div class="bsheet"><span class="bic big${got?' got':''}">${ic(b.icon)}</span><h2>${esc(t('b.'+id))}</h2><div class="mut">${esc(t('bd.'+id,{n:b.n}))}</div>
     ${prOwn&&!got?`<div class="bprog"><i><u style="width:${Math.round(v/b.n*100)}%"></u></i><span class="mut sm">${esc(t('pr.locked',{a:v,b:b.n}))}</span></div>`:''}
     ${prOwn&&got?`<button type="button" class="btn ${on?'':'pri'}" id="sShowB">${esc(t(on?'pr.shown':'pr.show'))}</button>`:''}</div>${closeFoot()}`,null);
   const sb=$('sShowB');if(sb)sb.onclick=()=>{if(!guard())return;const cur=(profile?.show||[]).filter(x=>x!==id);if(!on)cur.push(id);
@@ -407,7 +453,7 @@ function cropSheet(file,{aspect,outW,round,title,maxLen},done,back){
   img.onload=()=>{
     openSheet(`<h2>${esc(title)}</h2><div class="mut sm" style="margin-top:-6px">${esc(t('crop.hint'))}</div>
       <div class="crop${round?' round':''}" id="cFrame" style="aspect-ratio:${aspect}"><img id="cImg" src="${url}" alt="" draggable="false"></div>
-      <label class="zoomrow">🔍<input id="cZoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="${esc(t('crop.zoom'))}"></label>
+      <label class="zoomrow">${ic('search')}<input id="cZoom" type="range" min="1" max="3" step="0.01" value="1" aria-label="${esc(t('crop.zoom'))}"></label>
       <div class="foot"><span></span><div class="row"><button type="button" class="btn" id="cBack">${esc(t('sheet.cancel'))}</button><button class="btn pri" type="submit">${esc(t('crop.use'))}</button></div></div>`,
       ()=>{const c=document.createElement('canvas'),outH=Math.round(outW/aspect);c.width=outW;c.height=outH;
         c.getContext('2d').drawImage(img,-st.x/st.s,-st.y/st.s,st.W/st.s,st.H/st.s,0,0,outW,outH);
@@ -447,14 +493,14 @@ function settingsSheet(keep){
   const opt=(m,l)=>`<button type="button" class="chip" data-pm="${m}" aria-pressed="${st.mode===m}">${esc(l)}</button>`;
   openSheet(`<h2>${esc(t('pr.settings'))}</h2>
    <div class="setpic"><div id="sAv">${avatar(st.name,COLORS[0],pic,2)}</div>
-     <div><div class="lbl">${esc(t('set.photo'))}</div><div class="chips">${opt('custom','📷 '+t('set.upload'))}${hasG?opt('google',t('set.google')):''}${opt('none',t('set.none'))}</div></div>
+     <div><div class="lbl">${esc(t('set.photo'))}</div><div class="chips">${opt('custom',t('set.upload'))}${hasG?opt('google',t('set.google')):''}${opt('none',t('set.none'))}</div></div>
      <input type="file" id="sFile" accept="image/*" hidden></div>
    <div><div class="lbl">${esc(t('cover.label'))}</div><div class="setcover"><div class="cover">${coverArt(st.cover,[COLORS[0],COLORS[1],COLORS[2]],'set')}</div>
-     <div class="chips"><button type="button" class="chip" id="sCov">🖼️ ${esc(t(st.cover?'cover.changeShort':'cover.upload'))}</button>${st.cover?`<button type="button" class="chip" id="sNoCov">🎨 ${esc(t('cover.drawing'))}</button>`:''}</div></div></div>
+     <div class="chips"><button type="button" class="chip" id="sCov">${esc(t(st.cover?'cover.changeShort':'cover.upload'))}</button>${st.cover?`<button type="button" class="chip" id="sNoCov">${esc(t('cover.drawing'))}</button>`:''}</div></div></div>
    <label>${esc(t('name.label'))}<input id="sMyName" maxlength="${NAME_MAX}" value="${esc(st.name)}" required></label>
    <div class="mut sm" style="margin-top:-8px">${esc(t('pr.nameHint'))}</div>
    <div><div class="lbl">${esc(t('lang.label'))}</div><div class="langslot"></div></div>
-   <div class="setlinks"><button type="button" class="linkbtn" data-privacy>🔒 ${esc(t('priv.link'))}</button><button type="button" class="linkbtn bad" id="sDelAcc">${esc(t('acc.del'))}</button></div>
+   <div class="setlinks"><button type="button" class="linkbtn" data-privacy>${ic('lock')} ${esc(t('priv.link'))}</button><button type="button" class="linkbtn bad" id="sDelAcc">${esc(t('acc.del'))}</button></div>
    <div class="foot"><button type="button" class="btn del" id="sOut">${esc(t('pr.signOut'))}</button><div class="row"><button type="button" class="btn" data-close>${esc(t('sheet.cancel'))}</button><button class="btn pri" type="submit">${esc(t('sheet.save'))}</button></div></div>`,
    ()=>{if(!guard())return false;const n=sv('sMyName').slice(0,NAME_MAX);if(!n)return false;
      if(st.mode==='custom'&&!st.pic){flash(t('set.bad'));return false}
@@ -660,10 +706,10 @@ function infoSheet(){
   openSheet(`<div class="infocover">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</div>
     <h2 class="wrapname">${esc(trip.name)}</h2>
     <div class="infolist">
-      ${dateLine(trip)?`<div>📅 ${esc(dateLine(trip))}${cd?` <span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div>`:''}
-      ${times?`<div>⏰ ${esc(times)}</div>`:''}
-      ${trip.place?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a></div>`:''}
-      <div>🎒 ${esc(t('info.sum',{a:s.has,b:s.gear,m:s.planned,c:s.campers}))}</div>
+      ${dateLine(trip)?`<div>${ic('calendar')} ${esc(dateLine(trip))}${cd?` <span class="cd ${cd.past?'past':''}">${esc(cd.t)}</span>`:''}</div>`:''}
+      ${times?`<div>${ic('clock')} ${esc(times)}</div>`:''}
+      ${trip.place?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">${ic('pin')} ${esc(trip.place)}</a></div>`:''}
+      <div>${ic('backpack')} ${esc(t('info.sum',{a:s.has,b:s.gear,m:s.planned,c:s.campers}))}</div>
     </div>
     ${ckBox()}
     ${tmenuHtml()}
@@ -683,24 +729,24 @@ function ckBtn(){
   if(!trip||!camperId)return '<span class="ckbtn-sp"></span>';const c=ckState();
   const pin='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
   if(isVer(c.mine))return `<button type="button" class="ckbtn ok" data-ck="info">✓ ${esc(t('ck.verified'))}</button>`;
-  if(c.open&&c.have)return `<button type="button" class="ckbtn wait" data-ck="info">⏳ ${esc(t('ck.waitShort'))}</button>`;
+  if(c.open&&c.have)return `<button type="button" class="ckbtn wait" data-ck="info">${ic('clock')}${esc(t('ck.waitShort'))}</button>`;
   if(c.open)return `<button type="button" class="ckbtn go" data-ck="go">${pin}${esc(t('ck.btn'))}</button>`;
   return `<button type="button" class="ckbtn off" data-ck="off" aria-disabled="true">${pin}${esc(t('ck.btn'))}</button>`}
 function ckBox(){
   if(!trip||!trip.start)return '';const c=ckState();
-  if(!c.started)return `<div class="ckbox"><h3>📍 ${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.opens',{d:dateLine({start:trip.start})}))}</div></div>`;
+  if(!c.started)return `<div class="ckbox"><h3>${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.opens',{d:dateLine({start:trip.start})}))}</div></div>`;
   const vouchOk=c.mine==='gps'&&(c.open||c.after&&Date.now()<+parseD(trip.end||trip.start)+GRACE-864e5);
   const rows=sortBy(campers,byTs).filter(x=>x.uid).map(x=>{const r=c.res.get(x.uid),mine=x.uid===me.uid;
     const by=[...vouches.values()].find(v=>v.to===x.uid&&c.res.get(v.by)==='gps');
     const st=r==='gps'?`<span class="ckst ok">✓ ${esc(t('ck.verified'))}</span>`
       :r==='vouch'?`<span class="ckst ok">✓ ${esc(t('ck.vouchedBy',{n:campers.get(by?.by)?.name||'?'}))}</span>`
-      :r==='alone'?`<span class="ckst">📍 ${esc(t('ck.alone'))}</span>`:`<span class="ckst no">${esc(t('ck.notYet'))}</span>`;
+      :r==='alone'?`<span class="ckst">${esc(t('ck.alone'))}</span>`:`<span class="ckst no">${esc(t('ck.notYet'))}</span>`;
     const myV=vouches.get(x.uid+'_'+me.uid);
     const act=mine?(c.open&&!isVer(r)?`<button type="button" class="btn pri sm" data-ck="go">${esc(t(checks.has(me.uid)?'ck.again':'ck.btn'))}</button>`:'')
       :myV?`<button type="button" class="btn sm" data-ck="unvouch" data-u="${esc(x.uid)}">${esc(t('ck.unvouch'))}</button>`
       :vouchOk&&!isVer(r)?`<button type="button" class="btn sm" data-ck="vouch" data-u="${esc(x.uid)}">${esc(t('ck.vouch'))}</button>`:'';
     return `<div class="ckrow">${av(x.id)}<div class="grow"><b>${esc(x.name)}${mine?' · '+esc(t('camp.you')):''}</b>${st}</div>${act}</div>`}).join('');
-  return `<div class="ckbox"><h3>📍 ${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.how'))}</div>${rows}</div>`}
+  return `<div class="ckbox"><h3>${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.how'))}</div>${rows}</div>`}
 function ckChanged(){renderHead();if($('sheet').open&&$('sheetForm').querySelector('.ckbox'))infoSheet();if(me)schedulePub()}
 let ckBusy=false;
 function checkIn(){
@@ -734,7 +780,7 @@ document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()
 
 /* ---------- list rows: swipe left to delete, hold to move ---------- */
 const byOrd=(a,b)=>(a.ord!=null&&b.ord!=null)?a.ord-b.ord:(a.ord!=null?-1:b.ord!=null?1:byTs(a,b));
-const swRow=(id,html)=>`<div class="sw" data-sid="${esc(id)}"><div class="swbg" aria-hidden="true">🗑️ ${esc(t('item.del'))}</div>${html}</div>`;
+const swRow=(id,html)=>`<div class="sw" data-sid="${esc(id)}"><div class="swbg" aria-hidden="true">${ic('trash')} ${esc(t('item.del'))}</div>${html}</div>`;
 function rowGestures(box,{canMove,onDelete,onMove}){
   let st=null,quiet=0;const DEL=110;
   const end=()=>{if(!st)return;clearTimeout(st.timer);const {sw,row,mode}=st;
@@ -763,7 +809,7 @@ function rowGestures(box,{canMove,onDelete,onMove}){
 }
 
 /* ---------- gear ---------- */
-const CAT_ICO={common:'🏕️',kitchen:'🍳',food:'🥤',other:'🎒'};
+const CAT_ICO={common:'tent',kitchen:'pot',food:'cup',other:'backpack'};
 function needMe(){if(camperId&&campers.has(camperId))return true;flash(t('join.first'));peeking=false;show('pJoin');renderJoin();return false}
 function renderItems(){
   if(!trip)return;
@@ -771,7 +817,7 @@ function renderItems(){
   const taken=i=>i.who?.some(id=>campers.has(id));
   // one tab per category; the filters and the add row work inside the open tab
   $('gearCats').innerHTML=CATS.map(c=>{const a=all.filter(i=>catOf(i)===c);
-    return `<button type="button" role="tab" class="gcat" data-gcat="${c}" aria-selected="${gcat===c}"><span class="gi">${CAT_ICO[c]}</span><span class="gl">${esc(t('catS.'+c))}</span><span class="gn">${a.filter(taken).length}/${a.length}</span></button>`}).join('');
+    return `<button type="button" role="tab" class="gcat" data-gcat="${c}" aria-selected="${gcat===c}"><span class="gi">${ic(CAT_ICO[c])}</span><span class="gl">${esc(t('catS.'+c))}</span><span class="gn">${a.filter(taken).length}/${a.length}</span></button>`}).join('');
   const ph=t('gear.addIn',{cat:t('catS.'+gcat)});$('aiName').placeholder=ph;$('aiName').setAttribute('aria-label',ph);
   drawAddHelp();
   const inCat=all.filter(i=>catOf(i)===gcat);
@@ -888,7 +934,7 @@ function renderMenu(){
     for(const m of list){const cook=(m.cook||[]).filter(id=>campers.has(id)),ing=m.ing||[],iCook=camperId&&cook.includes(camperId);
       h+=`<div class="meal" data-id="${esc(m.id)}"><div class="mh"><span class="slot">${esc(slotL(s))}</span><button type="button" class="mini lite" data-medit>${esc(t('menu.edit'))}</button></div>
        <div class="dish">${esc(m.dish)}</div>
-       <div class="row sm">🍳 ${cook.length?cook.map(id=>`<span class="person">${av(id)}<span class="clip">${esc(cName(id))}</span></span>`).join(''):`<span style="color:var(--warn);font-weight:700">${esc(t('menu.noCook'))}</span>`}
+       <div class="row sm">${ic('chef')} ${cook.length?cook.map(id=>`<span class="person">${av(id)}<span class="clip">${esc(cName(id))}</span></span>`).join(''):`<span style="color:var(--warn);font-weight:700">${esc(t('menu.noCook'))}</span>`}
          <button type="button" class="mini ${iCook?'on':''}" data-cook>${esc(t(iCook?'menu.iCookOn':'menu.iCook'))}</button></div>
        ${ing.length?`<div class="ing">${ing.map((g,i)=>`<div><span class="grow">${esc(g.name)} ${g.qty?`<span class="mut">${esc(g.qty)}</span>`:''}</span>${buyBtn(m,g,i)}</div>`).join('')}</div>`:`<div class="mut sm">${esc(t('menu.noIngMeal'))}</div>`}</div>`}}
   $('menuBody').innerHTML=h+`<button type="button" class="btn ghost block" data-new="" style="margin-top:12px">${esc(t('menu.addDay',{n:day}))}</button>`;
@@ -908,7 +954,7 @@ $('menuBody').addEventListener('click',e=>{const x=e.target;
 // Each day starts with all five meal times. Meal rows can be moved to another time or skipped
 // (stored as plan/meal-<day>-<slot>); anything else is an activity {day,time,ico,title,ts}.
 const MEAL_TIME={breakfast:'08:00',lunch:'13:00',tea:'16:30',dinner:'19:30',supper:'22:30'};
-const MEAL_ICO={breakfast:'🍳',lunch:'🍛',tea:'☕',dinner:'🍲',supper:'🌙'};
+const MEAL_ICO={breakfast:ic('sunrise'),lunch:ic('sun'),tea:ic('cup'),dinner:ic('utensils'),supper:ic('moon')};
 let planDay=1;
 const mealKey=(d,s)=>`meal-${d}-${s}`;
 const planDays=()=>{let n=nDays();plan.forEach(p=>{if(p.day>n)n=p.day});return n};
@@ -938,10 +984,10 @@ function renderPlan(){
   let h='<div class="tl">'+gap(null,rows[0]?.time);
   rows.forEach((r,i)=>{
     h+=r.kind==='stay'
-      ?`<button type="button" class="prow stay" data-pstay><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${r.key==='checkin'?'⛺':'🚗'}</span><span class="ptx"><b>${esc(t('create.'+r.key))}</b></span></button>`
+      ?`<button type="button" class="prow stay" data-pstay><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${ic(r.key==='checkin'?'tent':'car')}</span><span class="ptx"><b>${esc(t('create.'+r.key))}</b></span></button>`
       :r.kind==='meal'
       ?`<button type="button" class="prow meal" data-pmeal="${r.slot}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${MEAL_ICO[r.slot]}</span><span class="ptx"><b>${esc(slotL(r.slot))}</b><span class="sm ${r.dishes.length?'':'mut'}">${r.dishes.length?esc(r.dishes.join(', ')):esc(t('menu.noMeal'))}</span></span></button>`
-      :`<button type="button" class="prow" data-pact="${esc(r.id)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${esc(r.ico||'📍')}</span><span class="ptx"><b>${esc(r.title)}</b>${r.note?`<span class="sm mut">${esc(r.note)}</span>`:''}</span></button>`;
+      :`<button type="button" class="prow" data-pact="${esc(r.id)}"><span class="ptime">${esc(fmtTime(r.time))}</span><span class="pdot">${actIco(r.ico)}</span><span class="ptx"><b>${esc(r.title)}</b>${r.note?`<span class="sm mut">${esc(r.note)}</span>`:''}</span></button>`;
     h+=gap(r.time,rows[i+1]?.time)});
   h+='</div>';
   if(skipped.length)h+=`<div class="mut sm" style="margin:6px 4px">${esc(t('plan.skipped'))} ${skipped.map(s=>`<button type="button" class="mini lite" data-punskip="${s}">${MEAL_ICO[s]} ${esc(slotL(s))}</button>`).join(' ')}</div>`;
@@ -966,17 +1012,19 @@ function mealTimeSheet(s){const k=mealKey(planDay,s),o=plan.get(k),cur=o?.time||
   $('sMenu').onclick=()=>{$('sheet').close();day=planDay;setTab('Menu');renderMenu()};
 }
 function actSheet(id,time){const p=id?plan.get(id):null,n=planDays();
-  const ideas=t('plan.ideas').split('|').map(x=>{const [ico,...w]=x.split(' ');return {ico,title:w.join(' ')}});
+  const ideas=t('plan.ideas').split('|').map(x=>{const [ico,...w]=x.split(':');return {ico,title:w.join(':')}});
+  const cur=p?(ICONS[p.ico]?p.ico:OLD_ICO[p.ico]||'pin'):'pin';
   openSheet(`<h2>${esc(t(p?'plan.edit':'plan.new'))}</h2>
-   ${p?'':`<div class="chips" id="sIdeas">${ideas.map((x,i)=>`<button type="button" class="chip sug" data-idea="${i}">${esc(x.ico)} ${esc(x.title)}</button>`).join('')}</div>`}
-   <div class="pact"><input id="sIco" maxlength="4" value="${esc(p?.ico||'📍')}" aria-label="${esc(t('plan.icon'))}"><input id="sTitle" required maxlength="60" value="${esc(p?.title||'')}" placeholder="${esc(t('plan.titlePh'))}"></div>
+   ${p?'':`<div class="chips" id="sIdeas">${ideas.map((x,i)=>`<button type="button" class="chip sug" data-idea="${i}">${ic(x.ico)} ${esc(x.title)}</button>`).join('')}</div>`}
+   <div class="chips icopick" id="sIcoBox" aria-label="${esc(t('plan.icon'))}">${ACT_ICONS.map(k=>`<button type="button" class="chip ico" data-tog="${k}" data-single aria-pressed="${k===cur}" aria-label="${k}">${ic(k)}</button>`).join('')}</div>
+   <div class="pact"><input id="sTitle" required maxlength="60" value="${esc(p?.title||'')}" placeholder="${esc(t('plan.titlePh'))}"></div>
    <div class="g2"><label>${esc(t('meal.day'))}<select id="sDay">${Array.from({length:n},(_,k)=>`<option value="${k+1}" ${(p?p.day:planDay)===k+1?'selected':''}>${esc(t('menu.day',{n:k+1}))}${dayLabel(k+1)?' · '+esc(dayLabel(k+1)):''}</option>`).join('')}</select></label>
    <label>${esc(t('plan.time'))}<input type="time" id="sTime" value="${esc(p?.time||time||'10:00')}" required step="900"></label></div>
    <label>${esc(t('plan.note'))}<input id="sNote" maxlength="120" value="${esc(p?.note||'')}" placeholder="${esc(t('plan.notePh'))}"></label>
    ${foot(p?t('plan.del'):'')}`,
    ()=>{if(!guard())return false;const title=sv('sTitle'),tm=sv('sTime');if(!title||!tm)return false;const d=+sv('sDay');planDay=d;
-     savePlan({id:p?p.id:uid(),day:d,time:tm,ico:sv('sIco').slice(0,4)||'📍',title,note:sv('sNote'),ts:p?p.ts:Date.now()})});
-  const ib=$('sIdeas');if(ib)ib.onclick=e=>{const b=e.target.closest('[data-idea]');if(!b)return;const x=ideas[+b.dataset.idea];$('sIco').value=x.ico;$('sTitle').value=x.title;$('sTitle').focus()};
+     savePlan({id:p?p.id:uid(),day:d,time:tm,ico:picked('sIcoBox')[0]||'pin',title,note:sv('sNote'),ts:p?p.ts:Date.now()})});
+  const ib=$('sIdeas');if(ib)ib.onclick=e=>{const b=e.target.closest('[data-idea]');if(!b)return;const x=ideas[+b.dataset.idea];$('sheetForm').querySelectorAll('#sIcoBox [data-tog]').forEach(y=>y.setAttribute('aria-pressed',y.dataset.tog===x.ico));$('sTitle').value=x.title;$('sTitle').focus()};
   if(p)$('sDel').onclick=()=>{if(!guard())return;$('sheet').close();plan.delete(p.id);renderPlan();del(tp('plan/'+p.id));flash(t('item.deleted',{name:p.title}),()=>savePlan(p))};
 }
 
@@ -987,7 +1035,7 @@ function renderCampers(){
   // crew strip on top of the chat: avatar + name; the leader comes first with a crown
   const lead=c=>!!c.uid&&c.uid===trip.owner;
   $('campList').innerHTML=`<div class="crewhd"><b>${esc(t('crew.title'))}</b><span class="mut sm">${campers.size}</span></div><div class="crewrow">`+sortBy(campers,byTs).sort((x,y)=>lead(y)-lead(x)).map(c=>`<button type="button" class="cc" data-camper="${esc(c.id)}"${lead(c)?` title="${esc(t('camp.leader'))}"`:''}>
-    <span class="ccav">${av(c.id,1)}${lead(c)?`<span class="crown" aria-label="${esc(t('camp.leader'))}">👑</span>`:''}</span><span class="nm">${esc(c.name)}</span>${lead(c)?`<span class="ccl">${esc(t('camp.leader'))}</span>`:''}</button>`).join('')
+    <span class="ccav">${av(c.id,1)}${lead(c)?`<span class="crown" aria-label="${esc(t('camp.leader'))}">${ic('crown')}</span>`:''}</span><span class="nm">${esc(c.name)}</span>${lead(c)?`<span class="ccl">${esc(t('camp.leader'))}</span>`:''}</button>`).join('')
     +(camperId?`<button type="button" class="cc addc" id="addCamper" title="${esc(t('camp.addSub'))}"><span class="ccav"><span class="plus">+</span></span><span class="nm">${esc(t('camp.add'))}</span></button>`:'')+'</div>';
 }
 $('campList').addEventListener('click',e=>{if(e.target.closest('#addCamper')){if(guard())addCamperSheet();return}const b=e.target.closest('[data-camper]');if(b)camperSheet(b.dataset.camper)});
@@ -1047,8 +1095,8 @@ function unpaySheet(id){const x=exps.get(id);if(!x)return;
 // Everything you can do with the trip; lives in the trip details sheet (tap the trip name).
 function tmenuHtml(){
   const b=(id,txt,cls='')=>`<button type="button" class="btn block ${cls}" data-tm="${id}">${txt}</button>`;
-  return `<div class="tmenu">${b('share','🔗 '+esc(t('trip.invite')),'pri')}${trip.start?b('cal','📅 '+esc(t('cal.add'))):''}${b('wa','💬 '+esc(t('trip.copyWa')))}
-    ${isOwner()?b('edit','✏️ '+esc(t('trip.edit')))+b('cover','🖼️ '+esc(t('cover.change')))+(trip.cover?b('nocover','🎨 '+esc(t('cover.remove'))):''):''}
+  return `<div class="tmenu">${b('share',ic('link')+esc(t('trip.invite')),'pri')}${trip.start?b('cal',ic('calendar')+esc(t('cal.add'))):''}${b('wa',ic('chat')+esc(t('trip.copyWa')))}
+    ${isOwner()?b('edit',ic('edit')+esc(t('trip.edit')))+b('cover',ic('image')+esc(t('cover.change')))+(trip.cover?b('nocover',ic('undo')+esc(t('cover.remove'))):''):''}
     ${camperId?b('leave',esc(t(isOwner()?'trip.delete':'trip.leave')),'del'):''}</div>`}
 function tripMenu(){infoSheet()}
 function tmenuClick(e){{const x=e.target.closest('[data-tm]');if(!x)return;const k=x.dataset.tm;
@@ -1089,9 +1137,9 @@ function shopText(){const g=allIng();if(!g.length)return '';let out=t('wa.shop',
   for(const [k,a] of by)out+=`*${k}*\n`+a.map(x=>`- ${x.name}${x.qty?' '+x.qty:''} (${x.meal.dish})`).join('\n')+'\n\n';return out.trim()}
 function waText(){
   const names=a=>(a||[]).filter(id=>campers.has(id)).map(cName).join(', ');
-  let s=`⛺ *${trip.name}*\n${[dateLine(trip),trip.place].filter(Boolean).join(' · ')}\n${tripLink()}\n\n*${t('wa.gear')}*\n`;
-  for(const c of CATS){const a=sortBy(items,byTs).filter(i=>catOf(i)===c);if(!a.length)continue;s+=`_${catL(c)}_\n`+a.map(i=>`- ${i.name}${i.qty>1?' ×'+i.qty:''}: ${names(i.who)||'❓'}`).join('\n')+'\n'}
-  const ms=mealsSorted();if(ms.length){s+=`\n*${t('wa.menu')}*\n`;let d=0;for(const m of ms){if(m.day!==d){d=m.day;s+=`_${t('menu.day',{n:d})}${dayLabel(d)?' · '+dayLabel(d):''}_\n`}s+=`- ${slotL(slotOf(m))}: ${m.dish}${names(m.cook)?' (🍳 '+names(m.cook)+')':''}\n`}}
+  let s=`*${trip.name}*\n${[dateLine(trip),trip.place].filter(Boolean).join(' · ')}\n${tripLink()}\n\n*${t('wa.gear')}*\n`;
+  for(const c of CATS){const a=sortBy(items,byTs).filter(i=>catOf(i)===c);if(!a.length)continue;s+=`_${catL(c)}_\n`+a.map(i=>`- ${i.name}${i.qty>1?' ×'+i.qty:''}: ${names(i.who)||'-'}`).join('\n')+'\n'}
+  const ms=mealsSorted();if(ms.length){s+=`\n*${t('wa.menu')}*\n`;let d=0;for(const m of ms){if(m.day!==d){d=m.day;s+=`_${t('menu.day',{n:d})}${dayLabel(d)?' · '+dayLabel(d):''}_\n`}s+=`- ${slotL(slotOf(m))}: ${m.dish}${names(m.cook)?' ('+names(m.cook)+')':''}\n`}}
   const sh=shopText();if(sh)s+=`\n*${t('wa.ing')}*\n`+sh.split('\n').slice(2).join('\n');
   const {moves}=balances();if(moves.length)s+=`\n\n*${t('wa.money')}*\n`+moves.map(([f,to,a])=>`- ${cName(f)} → ${cName(to)}: ${rm(a)}`).join('\n');
   return s.trim()}
@@ -1204,7 +1252,7 @@ function expSheet(id){const x=id?exps.get(id):null,all=!(x?.split||[]).filter(i=
    <label>${esc(t('exp.desc'))}<input id="sDesc" required maxlength="60" value="${esc(x?.desc||'')}" placeholder="${esc(t('exp.descPh'))}"></label>
    <label>${esc(t('exp.amt'))}<input id="sAmt" type="number" inputmode="decimal" min="0" step="0.01" required value="${esc(x?.amt??'')}" placeholder="0.00"></label>
    <div><div class="lbl">${esc(t('exp.paid'))}</div>${camperChips('sPaid',[x?x.paid:(camperId||'')],1)}</div>
-   <div><div class="lbl">${esc(t('exp.split'))}</div><div class="chips"><button type="button" class="chip" id="sAll" aria-pressed="${all}">👥 ${esc(t('exp.everyone'))}</button></div>
+   <div><div class="lbl">${esc(t('exp.split'))}</div><div class="chips"><button type="button" class="chip" id="sAll" aria-pressed="${all}">${ic('users')} ${esc(t('exp.everyone'))}</button></div>
      <div id="sSplitBox" ${all?'hidden':''} style="margin-top:8px">${camperChips('sSplit',all?[]:x.split)}</div><div class="mut sm" id="sEach" style="margin-top:8px"></div></div>${foot(x?t('exp.del'):'')}`,
    ()=>{if(!guard())return false;const desc=sv('sDesc'),amt=Math.round(parseFloat(sv('sAmt'))*100)/100,paid=picked('sPaid')[0];
      if(!desc||!(amt>0)){flash(t('exp.need'));return false}if(!paid){flash(t('exp.needPaid'));return false}
@@ -1242,7 +1290,7 @@ async function addCamperSheet(){
 }
 
 function camperSheet(id){const c=campers.get(id);if(!c)return;
-  const tk=tasksOf(id),li=[...tk.its.map(i=>`🎒 ${esc(i.name)}${i.qty>1?' ×'+esc(i.qty):''}`),...tk.ck.map(m=>`🍳 ${esc(t('cs.cook',{dish:m.dish}))} <span class="mut">(${esc(mealLabel(m))})</span>`),...tk.by.map(g=>`🛒 ${esc(g.name)}${g.qty?' '+esc(g.qty):''}`)];
+  const tk=tasksOf(id),li=[...tk.its.map(i=>`${ic('backpack')} ${esc(i.name)}${i.qty>1?' ×'+esc(i.qty):''}`),...tk.ck.map(m=>`${ic('chef')} ${esc(t('cs.cook',{dish:m.dish}))} <span class="mut">(${esc(mealLabel(m))})</span>`),...tk.by.map(g=>`${ic('cart')} ${esc(g.name)}${g.qty?' '+esc(g.qty):''}`)];
   const self=id===me.uid,spot=!c.uid,canRename=self||(spot&&camperId),canRemove=!self&&camperId&&(isOwner()||spot);
   openSheet(`<div class="row">${av(id,1)}<h2 class="grow clip">${esc(c.name)}</h2>${self?`<span class="cd">${esc(t('camp.you'))}</span>`:''}</div>
    ${c.uid?`<button type="button" class="btn ghost" id="sProfile">${esc(self?t('nav.me'):t('cs.profile',{name:c.name}))}</button>`:''}
@@ -1276,7 +1324,7 @@ function calEvent(){
   const nextDay=s=>{const d=parseD(s);d.setDate(d.getDate()+1);return d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0')};
   const timed=!!(trip.checkin&&trip.checkout);
   return {timed,from:timed?ymd(trip.start)+'T'+hm(trip.checkin):ymd(trip.start),to:timed?ymd(end)+'T'+hm(trip.checkout):nextDay(end),
-    title:'⛺ '+trip.name,place:trip.place||'',details:t('cal.details',{link:tripLink()})};
+    title:trip.name,place:trip.place||'',details:t('cal.details',{link:tripLink()})};
 }
 function calSheet(){if(!trip?.start)return;const ev=calEvent();
   const g='https://calendar.google.com/calendar/render?action=TEMPLATE&text='+encodeURIComponent(ev.title)+'&dates='+ev.from+'/'+ev.to

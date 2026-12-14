@@ -626,3 +626,27 @@ body.moving{overscroll-behavior:none}
 .bigact.pri::after{background:#fff;color:var(--acc)}
 .hbar,#pHome .hbar{box-sizing:border-box;width:100%;height:calc(64px + env(safe-area-inset-top))}
 .bigact::after{top:14px;bottom:auto}
+/* line icons instead of emoji */
+.ic{width:1.1em;height:1.1em;flex:none;display:inline-block;vertical-align:-.18em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.blogo .ic{width:19px;height:19px;color:#fff;stroke-width:2.2;vertical-align:0}
+.tmenu .btn{display:flex;align-items:center;justify-content:flex-start;gap:12px;padding-left:18px}
+.tmenu .btn .ic{width:19px;height:19px;opacity:.85}
+.tmenu .btn.del{justify-content:center}
+.gcat .gi .ic{width:20px;height:20px}
+.bic .ic{width:24px;height:24px;stroke-width:1.8}
+.bic.big .ic{width:40px;height:40px}
+.bic:not(.got) .ic{opacity:.45}
+.bic.got{color:var(--acc)}
+.title .ic{width:14px;height:14px}
+.pdot .ic{width:16px;height:16px}
+.crown .ic{width:14px;height:14px;color:#c08a00;stroke-width:2.4}
+.infolist .ic{width:17px;height:17px;color:var(--acc);margin-right:4px}
+.npill .ic,.ckbtn .ic{width:14px;height:14px}
+.chip.ico{width:40px;height:40px;padding:0;justify-content:center}
+.chip.ico .ic{width:19px;height:19px}
+.chip.sug .ic{width:15px;height:15px}
+.swbg .ic{width:18px;height:18px}
+.zoomrow .ic{width:18px;height:18px}
+.prow.stay .pdot{color:var(--acc)}
+.pdot{color:var(--ink)}
+.pact{grid-template-columns:minmax(0,1fr)}
