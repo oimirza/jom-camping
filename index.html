@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=37">
+<link rel="stylesheet" href="styles.css?v=38">
 </head>
 <body>
 <div id="app">
@@ -65,7 +65,7 @@
     <h1 class="brand"><span class="blogo" aria-hidden="true">⛺</span>Jom Camping</h1>
   </header>
   <div class="wrap hbody">
-    <h2 class="hhi" id="homeHi"></h2>
+    <h2 class="hhi" id="homeHi" hidden></h2>
     <div id="nowCard"></div>
     <div class="bigacts">
       <button class="bigact pri" id="goCreate" type="button"><span class="bico" aria-hidden="true">+</span><b data-t="home.newTrip"></b><small data-t="home.newSub"></small></button>
@@ -195,8 +195,8 @@
 <dialog id="sheet"><form class="sh" id="sheetForm" method="dialog" autocomplete="off"></form></dialog>
 <div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn" data-t="undo"></button></div>
 
-<script src="qrcode.js?v=37"></script>
+<script src="qrcode.js?v=38"></script>
 <!-- ?v= is set by bump.sh on every release, so a page never runs with older cached files -->
-<script type="module" src="app.js?v=37"></script>
+<script type="module" src="app.js?v=38"></script>
 </body>
 </html>

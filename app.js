@@ -49,6 +49,7 @@ function scene(tents,id){
 }
 
 // A trip or profile can have its own cover photo; otherwise the drawing.
+const BRAND='<span class="brand mini"><span class="blogo" aria-hidden="true">⛺</span>Jom Camping</span>';
 const coverArt=(cover,tents,id)=>safeImg(cover)?`<img class="coverimg" src="${esc(cover)}" alt="">`:scene(tents,id);
 
 /* ---------- state ---------- */
@@ -249,7 +250,6 @@ const gearOpenCache=new Map();
 function tripPhase(tr){const s=parseD(tr?.start),e=parseD(tr?.end)||s,n=today();if(!s)return 'nodate';if(n<s)return 'soon';if(n<=e)return 'now';return 'past'}
 async function renderHome(){
   drawMe();
-  $('homeHi').textContent=t('home.hi',{n:myName()});
   const codes=[...myTrips.keys()];
   const draw=()=>{
     const live=codes.map(c=>[c,tripCache.get(c)]).filter(([c,tr])=>tr&&!tr.missing);
@@ -361,7 +361,7 @@ function renderProfile(own,p,fresh){
   const name=own?myName():p?.name||'?',photo=own?myPhoto():p?.photo;
   const trips=pub.trips||[],tents=trips.slice(0,9).map((x,i)=>COLORS[i%COLORS.length]);
   $('prHero').innerHTML=`<div class="in">
-    <div class="top">${own?`<span></span><button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button>`}</div>
+    <div class="top">${own?`${BRAND}<button class="ibtn" type="button" id="prSet" aria-label="${esc(t('pr.settings'))}" title="${esc(t('pr.settings'))}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>`:`<button class="ibtn" type="button" id="prBack" aria-label="${esc(t('trip.back'))}">←</button><span class="prbrand">${BRAND}</span>`}</div>
     <div class="cover">${coverArt(own?profile?.cover:p?.cover,tents.length?tents:[COLORS[0]],'pr')}</div>
     <div class="who">${avatar(name,COLORS[0],photo,2)}<div class="grow"><h1 class="wrapname">${esc(name)}</h1>
       ${shown.length?`<div class="titles">${shown.map(x=>`<span class="title">${badge(x).icon} ${esc(t('b.'+x))}</span>`).join('')}</div>`:''}</div></div></div>`;

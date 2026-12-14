@@ -594,3 +594,11 @@ body.moving{overscroll-behavior:none}
 .bigact b{font-size:17px;font-weight:800}
 .bigact small{font-size:12.5px;opacity:.8}
 .pasthint{display:block;text-align:center;margin:14px 0 8px;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none}
+/* the Jom Camping name on the profile page too */
+.brand.mini{display:flex;align-items:center;gap:7px;font-family:var(--fd);font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.brand.mini .blogo{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--acc);font-size:17px;font-style:normal}
+#prHero .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#prHero .prbrand{flex:1;display:flex;margin-left:4px}
+#pHome .hbody{padding-top:10px}
+.brand.mini{font-stretch:75%;line-height:1}
+#prHero .brand.mini{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;height:auto;min-height:0}
