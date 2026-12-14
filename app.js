@@ -320,7 +320,9 @@ async function computeMine(){
   const st={camped:0,upcoming:0,unver:0,nights:0,led:0,cooked:0,brought:0,bought:0,paid:0,mates:0,longest:0};myVer=new Map();
   for(const d of all){const tr=d.trip,s=parseD(tr.start),days=tripDays(tr),ver=isVer(verify(tr,d.campers,d.cks,d.vs).get(id));
     myVer.set(d.code,ver);
-    trips.push({n:String(tr.name||'').slice(0,50),p:String(tr.place||'').slice(0,60),s:tr.start||'',e:tr.end||'',k:d.campers.length,lead:tr.owner===id,v:ver?1:0});
+    // only finished trips go on my public profile: upcoming or ongoing ones would tell people when I'm away and where
+    const ended=s&&(parseD(tr.end)||s)<n;
+    if(ended)trips.push({n:String(tr.name||'').slice(0,50),p:String(tr.place||'').slice(0,60),s:tr.start||'',e:tr.end||'',k:d.campers.length,lead:tr.owner===id,v:ver?1:0});
     if(s&&s>n){st.upcoming++;continue}
     // only trips proven with a check-in count towards stats and badges
     if(!ver){if(s)st.unver++;continue}
