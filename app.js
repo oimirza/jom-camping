@@ -603,8 +603,7 @@ function renderHead(){
       <span class="tthumb">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</span>
       <span class="tt"><b>${esc(trip.name)}</b><small>${esc([when,cd?.t].filter(Boolean).join(' · ')||t('trip.details'))}</small></span>
     </button>
-    <button class="ibtn" type="button" id="hMore" aria-label="${esc(t('trip.more'))}" title="${esc(t('trip.more'))}"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></button></div>
-    ${ckBar()}
+    ${ckBtn()}</div>
     ${peeking&&!camperId?`<div class="peekbar"><span>${esc(t('trip.peeking'))}</span><button class="btn pri" type="button" id="peekJoin">${esc(t('join.join'))}</button></div>`:''}`;
 }
 function tripSums(){
@@ -624,11 +623,10 @@ function infoSheet(){
       <div>🎒 ${esc(t('info.sum',{a:s.has,b:s.gear,m:s.planned,c:s.campers}))}</div>
     </div>
     ${ckBox()}
-    <div class="infobtns"><button type="button" class="btn pri" data-inf="share">${esc(t('trip.invite'))}</button>${trip.start?`<button type="button" class="btn" data-inf="cal">${esc(t('cal.add'))}</button>`:''}${isOwner()?`<button type="button" class="btn" data-inf="edit">${esc(t('trip.edit'))}</button>`:''}</div>
+    ${tmenuHtml()}
     ${closeFoot()}`,null);
   const cb=$('sheetForm').querySelector('.ckbox');if(cb)cb.onclick=ckClick;
-  $('sheetForm').querySelector('.infobtns').onclick=e=>{const x=e.target.closest('[data-inf]');if(!x)return;const k=x.dataset.inf;
-    if(k==='share')shareSheet();if(k==='cal')calSheet();if(k==='edit'&&guard()&&isOwner())tripSheet()};
+  $('sheetForm').querySelector('.tmenu').onclick=tmenuClick;
 }
 // Check-in is open on the trip's own days (phone's local date). It can be saved without signal
 // and goes up later; the rules accept it until a few days after the trip.
@@ -636,11 +634,15 @@ function ckState(){
   const s=skey(trip?.start),e=skey(trip?.end||trip?.start),k=dkey(Date.now());
   const res=verify(trip,[...campers.values()],[...checks.values()],[...vouches.values()]);
   return {res,open:!!s&&k>=s&&k<=e,started:!!s&&k>=s,after:!!s&&k>e,mine:camperId?res.get(camperId):undefined,have:checks.has(me?.uid)}}
-function ckBar(){
-  if(!trip||!camperId)return '';const c=ckState();
-  if(!c.open||isVer(c.mine))return '';
-  if(!c.have)return `<div class="ckbar"><span>📍 ${esc(t('ck.barAsk'))}</span><button class="btn pri" type="button" data-ck="go">${esc(t('ck.btn'))}</button></div>`;
-  return `<div class="ckbar wait"><span>⏳ ${esc(t('ck.barWait'))}</span><button class="btn" type="button" data-ck="info">${esc(t('ck.see'))}</button></div>`}
+// The button on the right of the trip bar: grey outside the trip dates, green when you can check in,
+// then your status (waiting for a crewmate / verified).
+function ckBtn(){
+  if(!trip||!camperId)return '<span class="ckbtn-sp"></span>';const c=ckState();
+  const pin='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s7-6.2 7-12a7 7 0 1 0-14 0c0 5.8 7 12 7 12z"/><circle cx="12" cy="10" r="2.5"/></svg>';
+  if(isVer(c.mine))return `<button type="button" class="ckbtn ok" data-ck="info">✓ ${esc(t('ck.verified'))}</button>`;
+  if(c.open&&c.have)return `<button type="button" class="ckbtn wait" data-ck="info">⏳ ${esc(t('ck.waitShort'))}</button>`;
+  if(c.open)return `<button type="button" class="ckbtn go" data-ck="go">${pin}${esc(t('ck.btn'))}</button>`;
+  return `<button type="button" class="ckbtn off" data-ck="off" aria-disabled="true">${pin}${esc(t('ck.btn'))}</button>`}
 function ckBox(){
   if(!trip||!trip.start)return '';const c=ckState();
   if(!c.started)return `<div class="ckbox"><h3>📍 ${esc(t('ck.title'))}</h3><div class="mut sm">${esc(t('ck.opens',{d:dateLine({start:trip.start})}))}</div></div>`;
@@ -670,7 +672,8 @@ function checkIn(){
     {enableHighAccuracy:true,timeout:60000,maximumAge:120000})}
 function ckClick(e){const b=e.target.closest('[data-ck]');if(!b)return;const k=b.dataset.ck,u=b.dataset.u;
   if(k==='go')checkIn();
-  else if(k==='info')infoSheet();
+  else if(k==='info'){infoSheet();requestAnimationFrame(()=>$('sheetForm').querySelector('.ckbox')?.scrollIntoView({block:'start',behavior:'smooth'}))}
+  else if(k==='off'){const c=ckState();flash(!trip.start?t('ck.offNoDate'):c.after?t('ck.offAfter'):t('ck.offBefore',{d:dateLine({start:trip.start})}))}
   else if(k==='vouch'&&guard()){put(tp('vouches/'+u+'_'+me.uid),{to:u,by:me.uid,st:db.now()});flash(t('ck.vouched',{n:campers.get(u)?.name||''}))}
   else if(k==='unvouch'&&guard())del(tp('vouches/'+u+'_'+me.uid))}
 document.addEventListener('click',e=>{if(e.target.closest('#tHead [data-ck]'))ckClick(e)});
@@ -998,12 +1001,14 @@ function unpaySheet(id){const x=exps.get(id);if(!x)return;
 }
 
 /* trip options: edit, WhatsApp summary, calendar, leave */
-function tripMenu(){
+// Everything you can do with the trip; lives in the trip details sheet (tap the trip name).
+function tmenuHtml(){
   const b=(id,txt,cls='')=>`<button type="button" class="btn block ${cls}" data-tm="${id}">${txt}</button>`;
-  openSheet(`<h2>${esc(trip.name)}</h2><div class="tmenu">
-    ${isOwner()?b('edit','✏️ '+esc(t('trip.edit')))+b('cover','🖼️ '+esc(t('cover.change')))+(trip.cover?b('nocover','🎨 '+esc(t('cover.remove'))):''):''}${b('share','🔗 '+esc(t('trip.invite')))}${trip.start?b('cal','📅 '+esc(t('cal.add'))):''}${b('wa','💬 '+esc(t('trip.copyWa')))}
-    ${camperId?b('leave',esc(t(isOwner()?'trip.delete':'trip.leave')),'del'):''}</div>${closeFoot()}`,null);
-  $('sheetForm').querySelector('.tmenu').onclick=e=>{const x=e.target.closest('[data-tm]');if(!x)return;const k=x.dataset.tm;
+  return `<div class="tmenu">${b('share','🔗 '+esc(t('trip.invite')),'pri')}${trip.start?b('cal','📅 '+esc(t('cal.add'))):''}${b('wa','💬 '+esc(t('trip.copyWa')))}
+    ${isOwner()?b('edit','✏️ '+esc(t('trip.edit')))+b('cover','🖼️ '+esc(t('cover.change')))+(trip.cover?b('nocover','🎨 '+esc(t('cover.remove'))):''):''}
+    ${camperId?b('leave',esc(t(isOwner()?'trip.delete':'trip.leave')),'del'):''}</div>`}
+function tripMenu(){infoSheet()}
+function tmenuClick(e){{const x=e.target.closest('[data-tm]');if(!x)return;const k=x.dataset.tm;
     if(k==='wa'){$('sheet').close();copy(waText());return}
     if(k==='edit'){if(guard()&&isOwner())tripSheet();return}if(k==='cover'){tripCover();return}if(k==='nocover'){if(guard()&&isOwner()){const nt={...trip};delete nt.cover;trip=nt;renderAll();put('trips/'+code,nt);$('sheet').close()}return}if(k==='share'){shareSheet();return}if(k==='cal'){calSheet();return}if(k==='leave')leaveSheet()};
 }

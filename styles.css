@@ -543,3 +543,13 @@ body.moving{overscroll-behavior:none}
 .vchip{display:inline-block;margin:4px 6px 0 0;padding:2px 8px;border-radius:99px;background:#e3f1e7;color:var(--ok);font-size:12px;font-weight:800}
 .vnote{margin:-4px 2px 4px}
 .ckbox .btn:not(.pri){background:#fff;border:1px solid var(--line)}
+/* check-in button on the right of the trip bar (replaces ⋯) */
+.ckbtn{flex:none;display:inline-flex;align-items:center;gap:5px;height:40px;padding:0 13px;border-radius:99px;font:inherit;font-size:13px;font-weight:800;cursor:pointer;white-space:nowrap;border:1.5px solid transparent}
+.ckbtn.go{background:var(--acc);color:#fff;box-shadow:0 4px 14px rgba(47,125,79,.35);animation:ckpulse 2s ease-in-out infinite}
+.ckbtn.off{background:var(--soft);color:#9aa79f;border-color:var(--line)}
+.ckbtn.wait{background:#fff6e0;color:#8a5a00;border-color:#f2d58a}
+.ckbtn.ok{background:#e3f1e7;color:var(--ok);border-color:#bfdcc8}
+.ckbtn-sp{width:40px;flex:none}
+@keyframes ckpulse{0%,100%{box-shadow:0 4px 14px rgba(47,125,79,.35)}50%{box-shadow:0 4px 22px rgba(47,125,79,.6)}}
+@media (prefers-reduced-motion:reduce){.ckbtn.go{animation:none}}
+.infocover~.tmenu,.ckbox~.tmenu{margin-top:14px}
