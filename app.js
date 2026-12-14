@@ -594,12 +594,42 @@ document.querySelectorAll('[data-tab]').forEach(b=>b.addEventListener('click',()
 function setSeg(s){seg=s;document.querySelectorAll('[data-seg]').forEach(x=>x.setAttribute('aria-pressed',x.dataset.seg===s));$('segKongsi').hidden=s!=='kongsi';$('segBeg').hidden=s!=='beg'}
 document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()=>setSeg(b.dataset.seg)));
 
+/* ---------- list rows: swipe left to delete, hold to move ---------- */
+const byOrd=(a,b)=>(a.ord!=null&&b.ord!=null)?a.ord-b.ord:(a.ord!=null?-1:b.ord!=null?1:byTs(a,b));
+const swRow=(id,html)=>`<div class="sw" data-sid="${esc(id)}"><div class="swbg" aria-hidden="true">🗑️ ${esc(t('item.del'))}</div>${html}</div>`;
+function rowGestures(box,{canMove,onDelete,onMove}){
+  let st=null,quiet=0;const DEL=110;
+  const end=()=>{if(!st)return;clearTimeout(st.timer);const {sw,row,mode}=st;
+    if(mode==='swipe'){quiet=Date.now();if(st.dx<-DEL){row.style.transition='transform .18s';row.style.transform='translateX(-105%)';const id=sw.dataset.sid;setTimeout(()=>onDelete(id),170)}else{row.style.transition='transform .2s';row.style.transform='';sw.classList.remove('arm')}}
+    if(mode==='move'){quiet=Date.now();sw.classList.remove('lift');sw.style.transform='';document.body.classList.remove('moving');
+      // the list may have been redrawn (a live update) while the row was held
+      if(!sw.isConnected){st=null;return}
+      const ids=[...sw.parentNode.querySelectorAll(':scope > .sw')].map(x=>x.dataset.sid);if(ids.join()!==st.before)onMove(ids)}
+    st=null};
+  box.addEventListener('pointerdown',e=>{const sw=e.target.closest('.sw');if(!sw||e.button>0||st)return;
+    const row=sw.querySelector('.it');st={sw,row,x:e.clientX,y:e.clientY,cy:e.clientY,dx:0,mode:null,pid:e.pointerId};
+    if(canMove())st.timer=setTimeout(()=>{if(!st||st.mode)return;st.mode='move';st.y0=st.cy;st.before=[...sw.parentNode.querySelectorAll(':scope > .sw')].map(x=>x.dataset.sid).join();
+      sw.classList.add('lift');document.body.classList.add('moving');navigator.vibrate?.(15)},450)});
+  window.addEventListener('pointermove',e=>{if(!st||e.pointerId!==st.pid)return;const dx=e.clientX-st.x,dy=e.clientY-st.y;st.cy=e.clientY;
+    if(!st.mode){if(Math.abs(dx)>10&&Math.abs(dx)>Math.abs(dy)*1.3){st.mode='swipe';clearTimeout(st.timer)}else if(Math.abs(dy)>8||Math.abs(dx)>10){clearTimeout(st.timer);st=null;return}else return}
+    if(st.mode==='swipe'){st.dx=Math.min(0,dx);st.row.style.transition='none';st.row.style.transform=`translateX(${st.dx}px)`;st.sw.classList.toggle('arm',st.dx<-DEL);return}
+    const sw=st.sw;if(!sw.isConnected)return;let ty=e.clientY-st.y0;
+    const nx=sw.nextElementSibling,pv=sw.previousElementSibling;
+    if(nx?.classList.contains('sw')&&ty>nx.offsetHeight/2){sw.parentNode.insertBefore(nx,sw);st.y0+=nx.offsetHeight;ty=e.clientY-st.y0}
+    else if(pv?.classList.contains('sw')&&ty<-pv.offsetHeight/2){sw.parentNode.insertBefore(sw,pv);st.y0-=pv.offsetHeight;ty=e.clientY-st.y0}
+    sw.style.transform=`translateY(${ty}px)`});
+  window.addEventListener('pointerup',end);window.addEventListener('pointercancel',end);
+  box.addEventListener('touchmove',e=>{if(st?.mode)e.preventDefault()},{passive:false});
+  box.addEventListener('contextmenu',e=>{if(e.target.closest('.sw'))e.preventDefault()});
+  box.addEventListener('click',e=>{if(Date.now()-quiet<400){e.stopPropagation();e.preventDefault()}},true);
+}
+
 /* ---------- gear ---------- */
 const CAT_ICO={common:'🏕️',kitchen:'🍳',food:'🍗',other:'🎒'};
 function needMe(){if(camperId&&campers.has(camperId))return true;flash(t('join.first'));peeking=false;show('pJoin');renderJoin();return false}
 function renderItems(){
   if(!trip)return;
-  const all=sortBy(items,(a,b)=>CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b))||byTs(a,b));
+  const all=sortBy(items,(a,b)=>CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b))||byOrd(a,b));
   const taken=i=>i.who?.some(id=>campers.has(id));
   // one tab per category; the filters and the add row work inside the open tab
   $('gearCats').innerHTML=CATS.map(c=>{const a=all.filter(i=>catOf(i)===c);
@@ -610,7 +640,7 @@ function renderItems(){
   const open=inCat.filter(i=>!taken(i)).length,mineN=camperId?inCat.filter(i=>i.who?.includes(camperId)).length:0;
   $('itemFilters').innerHTML=[['all','gear.all',inCat.length],['open','gear.open',open],['mine','gear.mine',mineN]].map(([k,l,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filter===k}">${esc(t(l))} <span style="opacity:.6">${n}</span></button>`).join('');
   let arr=inCat;if(filter==='open')arr=arr.filter(i=>!taken(i));if(filter==='mine')arr=arr.filter(i=>i.who?.includes(camperId));
-  $('itemList').innerHTML=arr.length?arr.map(itemRow).join('')
+  $('itemList').innerHTML=arr.length?arr.map(i=>swRow(i.id,itemRow(i))).join('')+`<div class="swhint">${esc(t(filter==='all'?'gear.hint':'gear.hintFilter'))}</div>`
     :`<div class="gempty">${esc(t(inCat.length?(filter==='open'?'gear.allTaken':'gear.noneMine'):'gear.catEmpty'))}</div>`;
 }
 function itemRow(i){
@@ -623,6 +653,10 @@ function itemRow(i){
    <span class="sub">${who.length?`<span class="who">${who.map(id=>esc(cName(id))).join(', ')}</span>`:`<span class="none">${esc(t('gear.nobody'))}</span>`}${i.note?` · ${esc(i.note)}`:''}</span></button>${btn}</div>`;
 }
 $('gearCats').addEventListener('click',e=>{const b=e.target.closest('[data-gcat]');if(!b)return;gcat=b.dataset.gcat;renderItems()});
+function removeItem(id){const it=items.get(id);if(!it||!guard())return;items.delete(id);renderItems();renderStats();del(tp('items/'+id));flash(t('item.deleted',{name:it.name}),()=>saveItem(it))}
+rowGestures($('itemList'),{canMove:()=>filter==='all',
+  onDelete:id=>{if(needMe())removeItem(id)},
+  onMove:ids=>{if(!guard())return;ids.forEach((id,k)=>{const it=items.get(id);if(!it||it.ord===k)return;const n={...it,ord:k};items.set(id,n);const {id:_,...d}=n;put(tp('items/'+id),d)});renderItems()}});
 $('itemFilters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='mine'&&!needMe())return;filter=b.dataset.f;renderItems()});
 $('itemList').addEventListener('click',e=>{
   const c=e.target.closest('[data-claim]');
@@ -659,23 +693,32 @@ function addGear(name){
   flash(who.length?t('gear.added',{name}):'✓ '+name);
   aiQ=1;$('aiName').value='';drawAddHelp();
 }
-$('aiName').addEventListener('input',drawAddHelp);
+$('aiName').addEventListener('input',()=>{drawAddHelp();setAddOpen()});
+function setAddOpen(){$('addItem').classList.toggle('open',document.activeElement===$('aiName')||!!$('aiName').value.trim())}
+$('aiName').addEventListener('focus',setAddOpen);
+$('aiName').addEventListener('blur',()=>setTimeout(setAddOpen,150));
+// taps on the extras keep the keyboard up
+$('aiMore').addEventListener('pointerdown',e=>{if(!e.target.closest('input'))e.preventDefault()});
+$('aiQty').addEventListener('pointerdown',e=>e.preventDefault());
 $('aiQty').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;aiQ=Math.min(99,Math.max(1,aiQ+ +b.dataset.q));$('aiQtyN').textContent=aiQ});
 $('aiIdeas').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b)addGear(b.dataset.idea)});
 $('aiDup').addEventListener('click',e=>{const b=e.target.closest('[data-dupbring]');if(!b||!guard()||!needMe())return;const it=items.get(b.dataset.dupbring);if(!it)return;
   saveItem({...it,who:[...new Set([...(it.who||[]),camperId])]});flash(t('gear.added',{name:it.name}));aiQ=1;$('aiName').value='';drawAddHelp()});
-$('addItem').addEventListener('submit',e=>{e.preventDefault();addGear($('aiName').value);$('aiName').focus()});
+$('addItem').addEventListener('submit',e=>{e.preventDefault();const v=$('aiName').value.trim();if(v)addGear(v);$('aiName').focus();setAddOpen()});
 
 /* my bag */
 function renderBag(){
   if(!trip)return;
-  const all=sortBy(bag,(a,b)=>(a.done-b.done)||byTs(a,b)),done=all.filter(b=>b.done).length;
-  $('bagList').innerHTML=all.length?`<div class="grp" style="margin-top:6px"><h3><span>${esc(t('bag.inBag'))}</span><span>${esc(t('bag.packed',{a:done,b:all.length}))}</span></h3><div class="list">${all.map(b=>`<div class="it ${b.done?'done':''}"><button type="button" class="chk ${b.done?'on':''}" data-bagt="${esc(b.id)}" aria-label="${esc(t('bag.mark',{name:b.name}))}">${b.done?'✓':''}</button><span class="tx"><span class="nm">${esc(b.name)}</span></span><button type="button" class="x" data-bagx="${esc(b.id)}" aria-label="${esc(t('bag.remove',{name:b.name}))}">×</button></div>`).join('')}</div></div>`:`<div class="card empty">${esc(t('bag.empty'))}</div>`;
+  const all=sortBy(bag,(a,b)=>(a.done-b.done)||byOrd(a,b)),done=all.filter(b=>b.done).length;
+  $('bagList').innerHTML=all.length?`<div class="grp" style="margin-top:6px"><h3><span>${esc(t('bag.inBag'))}</span><span>${esc(t('bag.packed',{a:done,b:all.length}))}</span></h3><div class="list">${all.map(b=>swRow(b.id,`<div class="it ${b.done?'done':''}"><button type="button" class="chk ${b.done?'on':''}" data-bagt="${esc(b.id)}" aria-label="${esc(t('bag.mark',{name:b.name}))}">${b.done?'✓':''}</button><span class="tx"><span class="nm">${esc(b.name)}</span></span></div>`)).join('')}<div class="swhint">${esc(t('gear.hint'))}</div></div></div>`:`<div class="card empty">${esc(t('bag.empty'))}</div>`;
   const have=new Set(all.map(b=>b.name.toLowerCase()));
   $('bagSug').innerHTML=bagIdeas().filter(s=>!have.has(s.toLowerCase())).map(s=>`<button type="button" class="chip sug" data-bags="${esc(s)}">+ ${esc(s)}</button>`).join('')||`<span class="mut sm">${esc(t('bag.sugDone'))}</span>`;
 }
 $('bagList').addEventListener('click',e=>{const x0=e.target.closest('[data-bagt]');if(x0){const b=bag.get(x0.dataset.bagt);if(b)saveBag({...b,done:!b.done});return}
   const x=e.target.closest('[data-bagx]');if(x){const b=bag.get(x.dataset.bagx);delBag(x.dataset.bagx);if(b)flash(t('bag.removed',{name:b.name}),()=>saveBag(b))}});
+rowGestures($('bagList'),{canMove:()=>true,
+  onDelete:id=>{const b=bag.get(id);delBag(id);if(b)flash(t('bag.removed',{name:b.name}),()=>saveBag(b))},
+  onMove:ids=>{ids.forEach((id,k)=>{const b=bag.get(id);if(!b||b.ord===k)return;const n={...b,ord:k};bag.set(id,n);const {id:_,...d}=n;put(bagPath()+'/'+id,d)});renderBag()}});
 $('bagSug').addEventListener('click',e=>{const s=e.target.closest('[data-bags]');if(s)saveBag({id:uid(),name:s.dataset.bags,done:false,ts:Date.now()})});
 $('addBag').addEventListener('submit',e=>{e.preventDefault();const n=$('abName').value.trim();if(!n)return;saveBag({id:uid(),name:n,done:false,ts:Date.now()});$('abName').value=''});
 
