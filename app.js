@@ -1,6 +1,6 @@
 // Load the other modules with the same ?v= this file was loaded with (set in index.html).
 const V=new URL(import.meta.url).search;
-const [{initDB},{t,lang,setLang,locale,starter,bagIdeas,applyStatic}]=await Promise.all([import('./db.js'+V),import('./i18n.js'+V)]);
+const [{initDB},{t,lang,setLang,locale,starter,bagIdeas,gearIdeas,applyStatic}]=await Promise.all([import('./db.js'+V),import('./i18n.js'+V)]);
 const APP_URL=location.origin+location.pathname;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -605,6 +605,7 @@ function renderItems(){
   $('gearCats').innerHTML=CATS.map(c=>{const a=all.filter(i=>catOf(i)===c);
     return `<button type="button" role="tab" class="gcat" data-gcat="${c}" aria-selected="${gcat===c}"><span class="gi">${CAT_ICO[c]}</span><span class="gl">${esc(t('catS.'+c))}</span><span class="gn">${a.filter(taken).length}/${a.length}</span></button>`}).join('');
   const ph=t('gear.addIn',{cat:t('catS.'+gcat)});$('aiName').placeholder=ph;$('aiName').setAttribute('aria-label',ph);
+  drawAddHelp();
   const inCat=all.filter(i=>catOf(i)===gcat);
   const open=inCat.filter(i=>!taken(i)).length,mineN=camperId?inCat.filter(i=>i.who?.includes(camperId)).length:0;
   $('itemFilters').innerHTML=[['all','gear.all',inCat.length],['open','gear.open',open],['mine','gear.mine',mineN]].map(([k,l,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filter===k}">${esc(t(l))} <span style="opacity:.6">${n}</span></button>`).join('');
@@ -629,8 +630,41 @@ $('itemList').addEventListener('click',e=>{
     if(k>=0)who.splice(k,1);else who.push(camperId);saveItem({...it,who});if(k<0)flash(t('gear.added',{name:it.name}));return}
   const ed=e.target.closest('[data-edit]');if(ed){if(needMe())itemSheet(ed.dataset.edit)}
 });
-$('addItem').addEventListener('submit',e=>{e.preventDefault();if(!guard()||!needMe())return;const n=$('aiName').value.trim();if(!n)return;
-  saveItem({id:uid(),name:n,cat:gcat,qty:1,who:[],note:'',ts:Date.now()});$('aiName').value='';$('aiName').focus()});
+/* smart add row: ideas for the open tab, a quantity, "I'll bring it", and a nudge when the item is already listed */
+let aiQ=1;
+const norm=s=>(s||'').toLowerCase().replace(/\s+/g,' ').trim();
+$('aiMine').checked=ls.get('camp.bringIt',false);
+$('aiMine').addEventListener('change',()=>ls.set('camp.bringIt',$('aiMine').checked));
+function dupOf(q){
+  q=norm(q);if(q.length<2)return null;const all=[...items.values()];
+  return all.find(i=>norm(i.name)===q)||(q.length>=3?all.find(i=>norm(i.name).includes(q)||(norm(i.name).length>=4&&q.includes(norm(i.name)))):null)||null;
+}
+function drawAddHelp(){
+  const q=$('aiName').value,nq=norm(q),have=new Set([...items.values()].map(i=>norm(i.name)));
+  $('aiQty').hidden=!nq;$('aiQtyN').textContent=aiQ;
+  const listed=n=>{n=norm(n);return have.has(n)||[...have].some(h=>h.length>=4&&(h.includes(n)||n.includes(h)))};
+  let ideas=gearIdeas(gcat).filter(n=>!listed(n));
+  if(nq)ideas=ideas.filter(n=>norm(n).includes(nq)&&norm(n)!==nq);
+  $('aiIdeas').innerHTML=ideas.length?`<span class="il">${esc(t('gear.ideas'))}</span>`+ideas.slice(0,nq?6:14).map(n=>`<button type="button" class="chip sug" data-idea="${esc(n)}">+ ${esc(n)}</button>`).join('')
+    :(nq?'':`<span class="il done">${esc(t('gear.ideasDone'))}</span>`);
+  const d=dupOf(q);$('aiDup').hidden=!d;
+  if(d){const who=(d.who||[]).filter(id=>campers.has(id)),mine=camperId&&who.includes(camperId);
+    $('aiDup').innerHTML=`<span class="dt">${esc(t('gear.dupHas',{name:d.name}))} · <span class="mut">${esc(catL(catOf(d)))} · ${esc(mine?t('gear.dupMine'):who.length?t('gear.dupWho',{who:who.map(cName).join(', ')}):t('gear.dupNobody'))}</span></span>`+
+      (mine?'':`<button type="button" class="mini" data-dupbring="${esc(d.id)}">${esc(t('gear.dupBring'))}</button>`);}
+}
+function addGear(name){
+  if(!guard()||!needMe())return;name=name.trim();if(!name)return;
+  const who=$('aiMine').checked&&camperId?[camperId]:[];
+  saveItem({id:uid(),name,cat:gcat,qty:aiQ,who,note:'',ts:Date.now()});
+  flash(who.length?t('gear.added',{name}):'✓ '+name);
+  aiQ=1;$('aiName').value='';drawAddHelp();
+}
+$('aiName').addEventListener('input',drawAddHelp);
+$('aiQty').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(!b)return;aiQ=Math.min(99,Math.max(1,aiQ+ +b.dataset.q));$('aiQtyN').textContent=aiQ});
+$('aiIdeas').addEventListener('click',e=>{const b=e.target.closest('[data-idea]');if(b)addGear(b.dataset.idea)});
+$('aiDup').addEventListener('click',e=>{const b=e.target.closest('[data-dupbring]');if(!b||!guard()||!needMe())return;const it=items.get(b.dataset.dupbring);if(!it)return;
+  saveItem({...it,who:[...new Set([...(it.who||[]),camperId])]});flash(t('gear.added',{name:it.name}));aiQ=1;$('aiName').value='';drawAddHelp()});
+$('addItem').addEventListener('submit',e=>{e.preventDefault();addGear($('aiName').value);$('aiName').focus()});
 
 /* my bag */
 function renderBag(){

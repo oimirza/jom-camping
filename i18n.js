@@ -147,6 +147,17 @@ const EN = {
   'gear.bag': 'My bag',
   'gear.addPh': 'Add shared gear…',
   'gear.add': 'Add',
+  'gear.bringIt': "I'll bring it",
+  'gear.ideas': 'Ideas',
+  'gear.less': 'One less',
+  'gear.more': 'One more',
+  'gear.dupHas': 'Already on the list: {name}',
+  'gear.dupWho': '{who} bringing',
+  'gear.dupNobody': 'nobody yet',
+  'gear.dupMine': "you're bringing it",
+  'gear.dupBring': "I'll bring it",
+  'gear.dupAdd': 'Add anyway',
+  'gear.ideasDone': 'All the usual ones are on the list',
   'gear.addIn': 'Add to {cat}…',
   'gear.catEmpty': 'Nothing here yet. Add the first one above.',
   'catS.common': 'Shared',
@@ -583,6 +594,17 @@ const MS = {
   'gear.bag': 'Beg saya',
   'gear.addPh': 'Tambah barang kongsi…',
   'gear.add': 'Tambah',
+  'gear.bringIt': 'Saya bawa',
+  'gear.ideas': 'Cadangan',
+  'gear.less': 'Kurang satu',
+  'gear.more': 'Tambah satu',
+  'gear.dupHas': 'Dah ada dalam senarai: {name}',
+  'gear.dupWho': '{who} bawa',
+  'gear.dupNobody': 'belum ada orang',
+  'gear.dupMine': 'awak yang bawa',
+  'gear.dupBring': 'Saya bawa',
+  'gear.dupAdd': 'Tambah juga',
+  'gear.ideasDone': 'Semua barang biasa dah ada',
   'gear.addIn': 'Tambah ke {cat}…',
   'gear.catEmpty': 'Belum ada barang. Tambah yang pertama kat atas.',
   'catS.common': 'Kongsi',
@@ -913,7 +935,13 @@ const BAG = {
   en: ['Tent', 'Sleeping bag', 'Air mattress', 'Mattress pump', 'Pillow', 'Headlamp', 'Torch', 'Powerbank', 'Charging cable', 'Change of clothes', 'Trousers', 'Jacket', 'Raincoat', 'Towel', 'Slippers', 'Shoes', 'Socks', 'Toothbrush', 'Toothpaste', 'Body soap', 'Shampoo', 'Personal medicine', 'Water bottle', 'Hat', 'Mosquito lotion', 'Sunblock', 'Bag for dirty clothes', 'Wet wipes'],
   ms: ['Khemah', 'Sleeping bag', 'Tilam angin', 'Pam tilam', 'Bantal', 'Headlamp', 'Lampu suluh', 'Powerbank', 'Kabel cas', 'Baju salin', 'Seluar', 'Jaket / baju sejuk', 'Baju hujan', 'Tuala', 'Selipar', 'Kasut', 'Stokin', 'Berus gigi', 'Ubat gigi', 'Sabun mandi', 'Syampu', 'Ubat peribadi', 'Botol air', 'Topi', 'Losyen nyamuk', 'Sunblock', 'Beg plastik baju kotor', 'Tisu basah'],
 };
+// Ideas for the Other tab when adding gear (the trip-creation starter list leaves it empty)
+const OTHER = {
+  en: ['Speaker', 'Projector', 'Screen / white sheet', 'Board games', 'Playing cards', 'Football', 'Fishing rod', 'Hammock', 'Camera', 'Rope', 'Umbrella', 'Raincoats (spare)', 'Guitar'],
+  ms: ['Speaker', 'Projektor', 'Skrin / kain putih', 'Board game', 'Daun terup', 'Bola', 'Joran', 'Hammock', 'Kamera', 'Tali', 'Payung', 'Baju hujan (lebih)', 'Gitar'],
+};
 export const starter = () => STARTER[cur];
+export const gearIdeas = c => (c === 'other' ? OTHER[cur] : STARTER[cur][c]) || [];
 export const bagIdeas = () => BAG[cur];
 
 // Static text in index.html: data-t (text), data-th (html), data-tp (placeholder), data-ta (aria-label).

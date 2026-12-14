@@ -446,3 +446,22 @@ input:focus,select:focus{border-color:var(--acc);outline:0;box-shadow:0 0 0 3px 
 .addit input::placeholder{color:var(--acc);opacity:.75;font-weight:600}
 .addit .btn{min-height:40px;padding:0 16px}
 .gempty{padding:22px 16px;text-align:center;color:var(--mut);font-size:14px}
+
+/* smart add row */
+.addit{display:grid;gap:8px;padding:12px;background:color-mix(in srgb,var(--acc) 8%,var(--card));border-bottom:1px solid var(--line)}
+.addrow{display:flex;align-items:center;gap:8px;background:var(--card);border:1.5px solid color-mix(in srgb,var(--acc) 35%,var(--line));border-radius:16px;padding:6px 6px 6px 8px}
+.addrow:focus-within{border-color:var(--acc)}
+.addit .plus{width:34px;height:34px;font-size:22px}
+.addit .qty{display:flex;align-items:center;gap:2px;flex:none;background:var(--soft);border-radius:12px;padding:2px}
+.addit .qty button{width:28px;height:32px;border:0;background:none;font-size:18px;font-weight:700;color:var(--acc);padding:0}
+.addit .qty span{min-width:18px;text-align:center;font-weight:700;font-size:15px}
+.addit .ideas{display:flex;gap:6px;overflow-x:auto;align-items:center;margin:0 -12px;padding:0 12px 2px;scrollbar-width:none}
+.addit .ideas::-webkit-scrollbar{display:none}
+.addit .ideas .il{font-size:12px;font-weight:700;color:var(--mut);flex:none;text-transform:uppercase;letter-spacing:.04em}
+.addit .ideas .il.done{text-transform:none;letter-spacing:0;font-weight:600}
+.addit .ideas .chip{flex:none;min-height:34px;padding:4px 12px;font-size:14px;border-style:dashed}
+.addit .dup{display:flex;align-items:center;gap:8px;justify-content:space-between;background:var(--card);border-radius:12px;padding:8px 10px;font-size:14px;border:1px solid var(--line)}
+.addit .dup .dt{min-width:0}
+.addit .dup .mini{flex:none}
+.bringme{display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:var(--ink);justify-self:start;cursor:pointer}
+.bringme input{width:20px;height:20px;accent-color:var(--acc);margin:0}
