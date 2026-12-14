@@ -642,3 +642,10 @@ body.moving{overscroll-behavior:none}
 .crewmore{margin-top:2px;padding:10px;border:0;border-radius:14px;background:var(--soft);color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
 .crewbox .crewhd h3{font-size:18px}
 .title.dev{background:#15241b;color:#fff}
+/* New trip: black tile with leaf-green text, icon and arrow */
+.bigact.pri{background:#111611;border-color:#111611;color:#7ed957;box-shadow:0 3px 0 #000,0 8px 18px rgba(0,0,0,.25)}
+.bigact.pri:active{box-shadow:0 1px 0 #000}
+.bigact.pri b,.bigact.pri small{color:#7ed957}
+.bigact.pri small{opacity:.85}
+.bigact.pri .bico{background:rgba(126,217,87,.16);color:#7ed957}
+.bigact.pri::after{background:#7ed957;color:#111611}
