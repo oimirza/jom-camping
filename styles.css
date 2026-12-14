@@ -595,10 +595,34 @@ body.moving{overscroll-behavior:none}
 .bigact small{font-size:12.5px;opacity:.8}
 .pasthint{display:block;text-align:center;margin:14px 0 8px;font-size:13px;font-weight:700;color:var(--acc);text-decoration:none}
 /* the Jom Camping name on the profile page too */
-.brand.mini{display:flex;align-items:center;gap:7px;font-family:var(--fd);font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
-.brand.mini .blogo{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--acc);font-size:17px;font-style:normal}
+.brand.jcb{display:flex;align-items:center;gap:7px;font-family:var(--fd);font-size:21px;font-weight:900;font-style:italic;text-transform:uppercase;letter-spacing:-.01em;color:var(--ink);white-space:nowrap}
+.brand.jcb .blogo{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:var(--acc);font-size:17px;font-style:normal}
 #prHero .top{display:flex;align-items:center;justify-content:space-between;gap:10px}
 #prHero .prbrand{flex:1;display:flex;margin-left:4px}
 #pHome .hbody{padding-top:10px}
-.brand.mini{font-stretch:75%;line-height:1}
-#prHero .brand.mini{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;height:auto;min-height:0}
+.brand.jcb{font-stretch:75%;line-height:1}
+#prHero .brand.jcb{background:none!important;border:0!important;padding:0!important;box-shadow:none!important;height:auto;min-height:0}
+/* one top bar for Home and Profile, so the Jom Camping name sits in the same place */
+.hbar,#pHome .hbar{position:sticky;top:0;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:10px;box-sizing:content-box;height:44px;max-width:720px;margin:0 auto;padding:calc(10px + env(safe-area-inset-top)) 16px 10px;background:rgba(242,246,239,.92);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+#prHero .hbar{position:sticky}
+#prHero .hbar .ibtn{flex:none}
+.hbar .hsp{width:44px;flex:none}
+.hbar .brand.jcb,#pHome .brand{font-size:21px;margin:0;gap:7px}
+.hbar .blogo,#pHome .blogo{width:32px;height:32px;font-size:17px;border-radius:10px}
+#pProfile .thead.phead{overflow:visible}
+#prHero .in{padding-top:4px}
+@media (min-width:900px){.hbar,#pHome .hbar{max-width:980px}}
+/* home greeting: plain and friendly */
+#pHome .hhi{font-family:inherit;font-size:20px;font-weight:700;font-style:normal;text-transform:none;font-stretch:100%;letter-spacing:0;line-height:1.2;margin:2px 2px 12px;color:var(--ink)}
+/* New trip / Join trip: look like real buttons */
+.bigact{position:relative;box-shadow:0 3px 0 rgba(21,36,27,.12),0 6px 16px rgba(21,36,27,.08);transition:transform .08s,box-shadow .08s}
+.bigact:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(21,36,27,.12)}
+.bigact.pri{box-shadow:0 3px 0 #1f5a37,0 8px 18px rgba(47,125,79,.3)}
+.bigact.pri:active{box-shadow:0 1px 0 #1f5a37}
+.bigact:not(.pri){border:2px solid var(--acc);color:var(--acc)}
+.bigact:not(.pri) b{color:var(--acc)}
+.bigact:not(.pri) small{color:var(--mut);opacity:1}
+.bigact::after{content:'→';position:absolute;right:14px;bottom:14px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:15px;background:var(--soft);color:var(--acc)}
+.bigact.pri::after{background:#fff;color:var(--acc)}
+.hbar,#pHome .hbar{box-sizing:border-box;width:100%;height:calc(64px + env(safe-area-inset-top))}
+.bigact::after{top:14px;bottom:auto}
