@@ -19,7 +19,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400..900;1,62..125,400..900&family=Instrument+Sans:wght@400..700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=24">
+<link rel="stylesheet" href="styles.css?v=25">
 </head>
 <body>
 <div id="app">
@@ -123,13 +123,16 @@
     <div id="tabBarang">
       <div class="seg"><button type="button" data-seg="kongsi" aria-pressed="true" data-t="gear.shared"></button><button type="button" data-seg="beg" aria-pressed="false" data-t="gear.bag"></button></div>
       <div id="segKongsi">
-        <form class="add" id="addItem" autocomplete="off">
-          <input id="aiName" data-tp="gear.addPh" maxlength="60" data-ta="gear.item" required>
-          <button class="btn pri" type="submit" data-t="gear.add"></button>
-          <select id="aiCat" class="cat" data-ta="gear.category"></select>
-        </form>
-        <div class="chips" id="itemFilters"></div>
-        <div id="itemList"></div>
+        <div class="gcats" id="gearCats" role="tablist"></div>
+        <div class="chips gfil" id="itemFilters"></div>
+        <div class="list gearbox">
+          <form class="addit" id="addItem" autocomplete="off">
+            <span class="plus" aria-hidden="true">+</span>
+            <input id="aiName" maxlength="60" required>
+            <button class="btn pri" type="submit" data-t="gear.add"></button>
+          </form>
+          <div id="itemList"></div>
+        </div>
       </div>
       <div id="segBeg" hidden>
         <div class="mut sm" style="margin:-2px 4px 10px" data-t="bag.sub"></div>
@@ -182,8 +185,8 @@
 <dialog id="sheet"><form class="sh" id="sheetForm" method="dialog" autocomplete="off"></form></dialog>
 <div class="toast" id="toast"><span id="toastTxt"></span><button type="button" id="toastBtn" data-t="undo"></button></div>
 
-<script src="qrcode.js?v=24"></script>
+<script src="qrcode.js?v=25"></script>
 <!-- ?v= is set by bump.sh on every release, so a page never runs with older cached files -->
-<script type="module" src="app.js?v=24"></script>
+<script type="module" src="app.js?v=25"></script>
 </body>
 </html>

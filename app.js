@@ -55,7 +55,7 @@ const coverArt=(cover,tents,id)=>safeImg(cover)?`<img class="coverimg" src="${es
 let db=null,auth=null,me=null /* {uid,name,photo} from Google */,profile=null,profileChecked=false,ready=false;
 let myTrips=new Map(),tripsReady=false;      // code -> {ts}
 let code=null,trip=null,items=new Map(),meals=new Map(),campers=new Map(),exps=new Map(),bag=new Map(),msgs=new Map(),plan=new Map(),camperId=null;
-let tab='Barang',seg='kongsi',filter='all',day=1,unsubs=[],userUnsubs=[],chatUnsub=null,pendingShare=false;
+let tab='Barang',seg='kongsi',filter='all',gcat='common',day=1,unsubs=[],userUnsubs=[],chatUnsub=null,pendingShare=false;
 let cSel=new Set(),cExtra=[],cInit=false;
 
 const sortBy=(m,f)=>[...m.values()].sort(f);
@@ -102,8 +102,7 @@ const langSwitch=()=>`<div class="langsw" role="group" aria-label="${esc(t('lang
 function drawLangs(){document.querySelectorAll('.langslot').forEach(el=>{el.innerHTML=langSwitch()})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-lang]');if(!b||b.dataset.lang===lang())return;setLang(b.dataset.lang);relabel()});
 function relabel(){
-  applyStatic();drawLangs();
-  $('aiCat').innerHTML=CATS.map(c=>`<option value="${c}">${esc(catL(c))}</option>`).join('');
+  applyStatic();drawLangs();renderItems();
   // starter suggestions follow the language; picks already typed by hand stay
   cSel.clear();cInit=false;cExtra.forEach(n=>cSel.add(n));
   if(!$('pLogin').hidden)showLogin();
@@ -491,7 +490,7 @@ function closeTrip(){unsubs.forEach(u=>{try{u()}catch(e){}});unsubs=[];stopChat(
 let loadTimer;
 function openTrip(c){
   if(code===c&&trip){if($('pTrip').hidden&&$('pJoin').hidden)show(camperId?'pTrip':'pJoin');return}
-  closeTrip();code=c;tab='Barang';seg='kongsi';filter='all';day=1;
+  closeTrip();code=c;tab='Barang';seg='kongsi';filter='all';gcat='common';day=1;
   show(myTrips.has(c)?'pTrip':'pJoin');setTab('Barang');setSeg('kongsi');
   $('jHead').innerHTML='';$('jBody').innerHTML=`<div class="load">${esc(t('trip.finding'))}</div>`;
   $('tHead').innerHTML=`<div class="load" style="color:#fff">${esc(t('trip.loading'))}</div>`;$('tStats').innerHTML='';
@@ -596,18 +595,22 @@ function setSeg(s){seg=s;document.querySelectorAll('[data-seg]').forEach(x=>x.se
 document.querySelectorAll('[data-seg]').forEach(b=>b.addEventListener('click',()=>setSeg(b.dataset.seg)));
 
 /* ---------- gear ---------- */
-$('aiCat').innerHTML=CATS.map(c=>`<option value="${c}">${esc(catL(c))}</option>`).join('');
+const CAT_ICO={common:'🏕️',kitchen:'🍳',food:'🍗',other:'🎒'};
 function needMe(){if(camperId&&campers.has(camperId))return true;flash(t('join.first'));peeking=false;show('pJoin');renderJoin();return false}
 function renderItems(){
   if(!trip)return;
   const all=sortBy(items,(a,b)=>CATS.indexOf(catOf(a))-CATS.indexOf(catOf(b))||byTs(a,b));
   const taken=i=>i.who?.some(id=>campers.has(id));
-  const open=all.filter(i=>!taken(i)).length,mineN=camperId?all.filter(i=>i.who?.includes(camperId)).length:0;
-  $('itemFilters').innerHTML=[['all','gear.all',all.length],['open','gear.open',open],['mine','gear.mine',mineN]].map(([k,l,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filter===k}">${esc(t(l))} <span style="opacity:.6">${n}</span></button>`).join('');
-  let arr=all;if(filter==='open')arr=arr.filter(i=>!taken(i));if(filter==='mine')arr=arr.filter(i=>i.who?.includes(camperId));
-  if(!arr.length){$('itemList').innerHTML=`<div class="card empty" style="margin-top:14px">${esc(t(all.length?(filter==='open'?'gear.allTaken':'gear.noneMine'):'gear.empty'))}</div>`;return}
-  $('itemList').innerHTML=CATS.map(c=>[c,arr.filter(i=>catOf(i)===c)]).filter(([,a])=>a.length)
-    .map(([c,a])=>`<div class="grp"><h3><span>${esc(catL(c))}</span><span>${a.filter(taken).length}/${a.length}</span></h3><div class="list">${a.map(itemRow).join('')}</div></div>`).join('');
+  // one tab per category; the filters and the add row work inside the open tab
+  $('gearCats').innerHTML=CATS.map(c=>{const a=all.filter(i=>catOf(i)===c);
+    return `<button type="button" role="tab" class="gcat" data-gcat="${c}" aria-selected="${gcat===c}"><span class="gi">${CAT_ICO[c]}</span><span class="gl">${esc(t('catS.'+c))}</span><span class="gn">${a.filter(taken).length}/${a.length}</span></button>`}).join('');
+  const ph=t('gear.addIn',{cat:t('catS.'+gcat)});$('aiName').placeholder=ph;$('aiName').setAttribute('aria-label',ph);
+  const inCat=all.filter(i=>catOf(i)===gcat);
+  const open=inCat.filter(i=>!taken(i)).length,mineN=camperId?inCat.filter(i=>i.who?.includes(camperId)).length:0;
+  $('itemFilters').innerHTML=[['all','gear.all',inCat.length],['open','gear.open',open],['mine','gear.mine',mineN]].map(([k,l,n])=>`<button type="button" class="chip" data-f="${k}" aria-pressed="${filter===k}">${esc(t(l))} <span style="opacity:.6">${n}</span></button>`).join('');
+  let arr=inCat;if(filter==='open')arr=arr.filter(i=>!taken(i));if(filter==='mine')arr=arr.filter(i=>i.who?.includes(camperId));
+  $('itemList').innerHTML=arr.length?arr.map(itemRow).join('')
+    :`<div class="gempty">${esc(t(inCat.length?(filter==='open'?'gear.allTaken':'gear.noneMine'):'gear.catEmpty'))}</div>`;
 }
 function itemRow(i){
   const who=(i.who||[]).filter(id=>campers.has(id)),isMine=camperId&&who.includes(camperId),nm={name:i.name};
@@ -618,6 +621,7 @@ function itemRow(i){
   return `<div class="it"><button type="button" class="tx" data-edit="${esc(i.id)}"><span class="nm">${esc(i.name)}${i.qty>1?` <span class="mut">×${esc(i.qty)}</span>`:''}</span>
    <span class="sub">${who.length?`<span class="who">${who.map(id=>esc(cName(id))).join(', ')}</span>`:`<span class="none">${esc(t('gear.nobody'))}</span>`}${i.note?` · ${esc(i.note)}`:''}</span></button>${btn}</div>`;
 }
+$('gearCats').addEventListener('click',e=>{const b=e.target.closest('[data-gcat]');if(!b)return;gcat=b.dataset.gcat;renderItems()});
 $('itemFilters').addEventListener('click',e=>{const b=e.target.closest('[data-f]');if(!b)return;if(b.dataset.f==='mine'&&!needMe())return;filter=b.dataset.f;renderItems()});
 $('itemList').addEventListener('click',e=>{
   const c=e.target.closest('[data-claim]');
@@ -626,7 +630,7 @@ $('itemList').addEventListener('click',e=>{
   const ed=e.target.closest('[data-edit]');if(ed){if(needMe())itemSheet(ed.dataset.edit)}
 });
 $('addItem').addEventListener('submit',e=>{e.preventDefault();if(!guard()||!needMe())return;const n=$('aiName').value.trim();if(!n)return;
-  saveItem({id:uid(),name:n,cat:$('aiCat').value,qty:1,who:[],note:'',ts:Date.now()});$('aiName').value='';$('aiName').focus()});
+  saveItem({id:uid(),name:n,cat:gcat,qty:1,who:[],note:'',ts:Date.now()});$('aiName').value='';$('aiName').focus()});
 
 /* my bag */
 function renderBag(){
