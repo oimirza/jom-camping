@@ -1,6 +1,6 @@
 // App shell cache so the app opens with no signal at the campsite.
 // Run ./bump.sh on every release: it raises VERSION here and the ?v= in index.html together.
-const VERSION = 'jc-v33';
+const VERSION = 'jc-v34';
 const V = '?v=' + VERSION.replace('jc-v', '');
 const SHELL = ['./', './index.html', './styles.css' + V, './app.js' + V, './db.js' + V, './i18n.js' + V, './config.js' + V, './qrcode.js' + V,
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];

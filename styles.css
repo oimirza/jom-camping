@@ -553,3 +553,6 @@ body.moving{overscroll-behavior:none}
 @keyframes ckpulse{0%,100%{box-shadow:0 4px 14px rgba(47,125,79,.35)}50%{box-shadow:0 4px 22px rgba(47,125,79,.6)}}
 @media (prefers-reduced-motion:reduce){.ckbtn.go{animation:none}}
 .infocover~.tmenu,.ckbox~.tmenu{margin-top:14px}
+/* toast: smaller, see-through, tidy */
+.toast{background:rgba(21,36,27,.72);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);color:#fff;font-size:13px;font-weight:600;line-height:1.35;padding:8px 14px;border-radius:12px;max-width:min(340px,calc(100% - 32px));box-shadow:0 6px 20px rgba(0,0,0,.12);text-align:center;justify-content:center}
+.toast button{font-size:13px;min-height:30px;padding:0 4px}
