@@ -91,7 +91,7 @@ const EN = {
 
   'cat.common': 'Shared / common area',
   'cat.kitchen': 'Kitchen & cooking',
-  'cat.food': 'Food & drinks',
+  'cat.food': 'Drinks & snacks',
   'cat.other': 'Other',
   'slot.breakfast': 'Breakfast',
   'slot.lunch': 'Lunch',
@@ -164,7 +164,7 @@ const EN = {
   'gear.catEmpty': 'Nothing here yet. Add the first one above.',
   'catS.common': 'Shared',
   'catS.kitchen': 'Kitchen',
-  'catS.food': 'Food',
+  'catS.food': 'Drinks & snacks',
   'catS.other': 'Other',
   'gear.item': 'Item name',
   'gear.category': 'Category',
@@ -540,7 +540,7 @@ const MS = {
 
   'cat.common': 'Kongsi / common area',
   'cat.kitchen': 'Dapur & masak',
-  'cat.food': 'Makanan & minuman',
+  'cat.food': 'Minuman & snek',
   'cat.other': 'Lain-lain',
   'slot.breakfast': 'Sarapan',
   'slot.lunch': 'Makan tengah hari',
@@ -613,7 +613,7 @@ const MS = {
   'gear.catEmpty': 'Belum ada barang. Tambah yang pertama kat atas.',
   'catS.common': 'Kongsi',
   'catS.kitchen': 'Dapur',
-  'catS.food': 'Makanan',
+  'catS.food': 'Minuman & snek',
   'catS.other': 'Lain-lain',
   'gear.item': 'Nama barang',
   'gear.category': 'Kategori',
@@ -927,12 +927,12 @@ const STARTER = {
   en: {
     common: ['Common area tent', 'Flysheet', 'Flysheet poles', 'Flysheet ropes', 'Tent pegs', 'Mallet', 'Folding table', 'Folding chairs', 'Groundsheet / mat', 'Lantern', 'Hanging LED lights', 'Spare batteries', 'Extension cord', 'Big powerbank', 'Trash bags', 'First aid kit', 'Mosquito coils', 'Insect spray', 'Scissors'],
     kitchen: ['Gas stove', 'Gas canister', 'Lighter', 'Wok', 'Grill pan', 'Pot', 'Rice pot', 'Kettle', 'Ladle', 'Spatula', 'Tongs', 'Kitchen knife', 'Cutting board', 'Plates', 'Bowls', 'Spoons', 'Forks', 'Cups', 'Water container with tap', 'Water jerry can', 'Wash basin', 'Dish soap', 'Dish sponge', 'Kitchen towel', 'Cooler box', 'Ice', 'BBQ charcoal', 'Aluminium foil', 'Food containers', 'Tissues'],
-    food: ['Mineral water', 'Rice', 'Cooking oil', 'Salt', 'Sugar', 'Coffee', 'Tea', 'Milo', 'Bread', 'Jam / kaya', 'Butter', 'Instant noodles', 'Snacks'],
+    food: ['Mineral water', 'Coffee', 'Tea', 'Milo', 'Sugar', 'Creamer / condensed milk', 'Juice / cordial', 'Soft drinks', 'Snacks', 'Biscuits', 'Bread', 'Jam / kaya', 'Instant noodles', 'Fruit', 'Marshmallows'],
   },
   ms: {
     common: ['Dome common area', 'Flysheet', 'Tiang flysheet', 'Tali flysheet', 'Pancang (peg)', 'Tukul pancang', 'Meja lipat', 'Kerusi lipat', 'Tikar / groundsheet', 'Lampu lantern', 'Lampu LED gantung', 'Bateri tambahan', 'Extension wire', 'Powerbank besar', 'Plastik sampah', 'Kotak first aid', 'Ubat nyamuk lingkar', 'Spray nyamuk', 'Gunting'],
     kitchen: ['Dapur gas', 'Tin gas', 'Pemetik api', 'Kuali', 'Pan grill', 'Periuk lauk', 'Periuk nasi', 'Cerek', 'Senduk', 'Sudip / spatula', 'Penyepit (tongs)', 'Pisau dapur', 'Papan pemotong', 'Pinggan', 'Mangkuk', 'Sudu', 'Garfu', 'Cawan', 'Bekas air berpaip', 'Jerry can air', 'Besen basuh', 'Sabun pinggan', 'Span basuh pinggan', 'Kain lap', 'Cooler box', 'Ais', 'Arang BBQ', 'Aluminium foil', 'Bekas makanan', 'Tisu'],
-    food: ['Air mineral', 'Beras', 'Minyak masak', 'Garam', 'Gula', 'Kopi', 'Teh', 'Milo', 'Roti', 'Jem / kaya', 'Mentega / planta', 'Mi segera', 'Snek'],
+    food: ['Air mineral', 'Kopi', 'Teh', 'Milo', 'Gula', 'Krimer / susu pekat', 'Jus / sirap', 'Air tin', 'Snek', 'Biskut', 'Roti', 'Jem / kaya', 'Mi segera', 'Buah', 'Marshmallow'],
   },
 };
 const BAG = {

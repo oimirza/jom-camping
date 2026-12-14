@@ -625,7 +625,7 @@ function rowGestures(box,{canMove,onDelete,onMove}){
 }
 
 /* ---------- gear ---------- */
-const CAT_ICO={common:'🏕️',kitchen:'🍳',food:'🍗',other:'🎒'};
+const CAT_ICO={common:'🏕️',kitchen:'🍳',food:'🥤',other:'🎒'};
 function needMe(){if(camperId&&campers.has(camperId))return true;flash(t('join.first'));peeking=false;show('pJoin');renderJoin();return false}
 function renderItems(){
   if(!trip)return;
