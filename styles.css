@@ -626,3 +626,18 @@ body.moving{overscroll-behavior:none}
 .bigact.pri::after{background:#fff;color:var(--acc)}
 .hbar,#pHome .hbar{box-sizing:border-box;width:100%;height:calc(64px + env(safe-area-inset-top))}
 .bigact::after{top:14px;bottom:auto}
+/* crew list in the trip details sheet (like a group's info) */
+.crewbox{margin:16px 0 4px;display:grid;gap:2px}
+.crewbox .crewhd{display:flex;align-items:baseline;gap:8px;margin:0 2px 6px}
+.crewbox .crewhd h3{margin:0}
+.crow{display:flex;align-items:center;gap:12px;width:100%;padding:8px 4px;background:none;border:0;border-radius:14px;text-align:left;font:inherit;color:inherit;cursor:pointer}
+.crow:active{background:var(--soft)}
+.crow .av{width:42px;height:42px;font-size:16px;flex:none}
+.crtx{display:grid;min-width:0;flex:1}
+.crtx b{font-size:15px}
+.ctag{flex:none;font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:var(--soft);color:var(--mut)}
+.ctag.lead{color:#8a6400;background:#fff3cf}
+.addrow .addav{width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:var(--acc);color:#fff;font-size:24px;font-weight:600;flex:none}
+.addrow b{color:var(--acc)}
+.crewmore{margin-top:2px;padding:10px;border:0;border-radius:14px;background:var(--soft);color:var(--acc);font:inherit;font-weight:700;cursor:pointer}
+.crewbox .crewhd h3{font-size:18px}

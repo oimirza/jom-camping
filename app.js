@@ -655,7 +655,7 @@ function tripSums(){
   return {has,gear:all.length,planned,campers:campers.size};
 }
 function infoSheet(){
-  if(!trip)return;const cs=sortBy(campers,byTs),cd=countdown(trip),s=tripSums();
+  if(!trip)return;crewAll=false;const cs=sortBy(campers,byTs),cd=countdown(trip),s=tripSums();
   const times=[trip.checkin&&t('create.checkin')+' '+trip.checkin,trip.checkout&&t('create.checkout')+' '+trip.checkout].filter(Boolean).join(' · ');
   openSheet(`<div class="infocover">${coverArt(trip.cover,cs.map(c=>c.color),'trip')}</div>
     <h2 class="wrapname">${esc(trip.name)}</h2>
@@ -665,10 +665,12 @@ function infoSheet(){
       ${trip.place?`<div><a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(trip.place)}" target="_blank" rel="noopener">📍 ${esc(trip.place)}</a></div>`:''}
       <div>🎒 ${esc(t('info.sum',{a:s.has,b:s.gear,m:s.planned,c:s.campers}))}</div>
     </div>
+    <div class="crewbox">${crewHtml()}</div>
     ${ckBox()}
     ${tmenuHtml()}
     ${closeFoot()}`,null);
   const cb=$('sheetForm').querySelector('.ckbox');if(cb)cb.onclick=ckClick;
+  $('sheetForm').querySelector('.crewbox').onclick=crewClick;
   $('sheetForm').querySelector('.tmenu').onclick=tmenuClick;
 }
 // Check-in is open on the trip's own days (phone's local date). It can be saved without signal
@@ -982,13 +984,31 @@ function actSheet(id,time){const p=id?plan.get(id):null,n=planDays();
 
 /* ---------- campers & money ---------- */
 function tasksOf(id){return {its:sortBy(items,byTs).filter(i=>i.who?.includes(id)),ck:mealsSorted().filter(m=>m.cook?.includes(id)),by:allIng().filter(g=>g.who===id)}}
+// The crew lives in the trip details sheet, like a WhatsApp group's info: leader first, then
+// everyone in the order they joined. Big crews show 10 with a "See all" row.
+let crewAll=false;
+const CREW_SHOW=10;
+function crewHtml(){
+  const lead=c=>!!c.uid&&c.uid===trip.owner;
+  const cs=sortBy(campers,byTs).sort((x,y)=>lead(y)-lead(x)),list=crewAll?cs:cs.slice(0,CREW_SHOW);
+  const row=c=>{const tk=tasksOf(c.id),n=tk.its.length+tk.ck.length+tk.by.length;
+    const tags=[lead(c)?`<span class="ctag lead">👑 ${esc(t('camp.leader'))}</span>`:'',c.id===camperId?`<span class="ctag">${esc(t('camp.you'))}</span>`:''].join('');
+    return `<button type="button" class="crow" data-camper="${esc(c.id)}">${av(c.id,1)}<span class="crtx"><b class="clip">${esc(c.name)}</b><span class="mut sm">${esc(t('camp.tasks',{a:tk.its.length,b:tk.ck.length,c:tk.by.length}))}</span></span>${tags}</button>`};
+  return `<div class="crewhd"><h3>${esc(t('crew.title'))}</h3><span class="mut sm">${cs.length}</span></div>
+    ${camperId?`<button type="button" class="crow addrow" id="addCamper"><span class="addav">+</span><span class="crtx"><b>${esc(t('camp.add'))}</b></span></button>`:''}
+    ${list.map(row).join('')}
+    ${cs.length>CREW_SHOW?`<button type="button" class="crewmore" data-crewmore>${esc(t(crewAll?'crew.less':'crew.all',{n:cs.length}))}</button>`:''}`;
+}
+function crewClick(e){
+  if(e.target.closest('#addCamper')){if(guard()){$('sheet').close();addCamperSheet()}return}
+  if(e.target.closest('[data-crewmore]')){crewAll=!crewAll;e.currentTarget.innerHTML=crewHtml();return}
+  const b=e.target.closest('[data-camper]');if(b){$('sheet').close();camperSheet(b.dataset.camper)}
+}
 function renderCampers(){
   if(!trip)return;
-  // crew strip on top of the chat: avatar + name; the leader comes first with a crown
-  const lead=c=>!!c.uid&&c.uid===trip.owner;
-  $('campList').innerHTML=`<div class="crewhd"><b>${esc(t('crew.title'))}</b><span class="mut sm">${campers.size}</span></div><div class="crewrow">`+sortBy(campers,byTs).sort((x,y)=>lead(y)-lead(x)).map(c=>`<button type="button" class="cc" data-camper="${esc(c.id)}"${lead(c)?` title="${esc(t('camp.leader'))}"`:''}>
-    <span class="ccav">${av(c.id,1)}${lead(c)?`<span class="crown" aria-label="${esc(t('camp.leader'))}">👑</span>`:''}</span><span class="nm">${esc(c.name)}</span>${lead(c)?`<span class="ccl">${esc(t('camp.leader'))}</span>`:''}</button>`).join('')
-    +(camperId?`<button type="button" class="cc addc" id="addCamper" title="${esc(t('camp.addSub'))}"><span class="ccav"><span class="plus">+</span></span><span class="nm">${esc(t('camp.add'))}</span></button>`:'')+'</div>';
+  // the crew moved from the chat into the trip details sheet; refresh it there if it is open
+  $('campList').hidden=true;$('campList').innerHTML='';
+  const box=$('sheet').open&&$('sheetForm').querySelector('.crewbox');if(box)box.innerHTML=crewHtml();
 }
 $('campList').addEventListener('click',e=>{if(e.target.closest('#addCamper')){if(guard())addCamperSheet();return}const b=e.target.closest('[data-camper]');if(b)camperSheet(b.dataset.camper)});
 const rm=n=>'RM'+(Math.round(n*100)/100).toFixed(2).replace(/\.00$/,'');
