@@ -27,6 +27,8 @@
 - Nama camper berakaun cuma boleh ditukar oleh tuannya; camper nama sahaja boleh diubah oleh mana-mana ahli.
 
 ## Kerja harian
-- Cuba lokal: `python3 -m http.server 8000` → http://localhost:8000 (guna Firebase sebenar). Untuk mod demo, kosongkan `apiKey` secara lokal dan jangan commit.
+- Cuba lokal: `python3 -m http.server 8000` → http://localhost:8000 (guna Firebase sebenar).
+- Demo: `./demo.sh` → salinan dalam `.demo/` (tak di-commit) dengan Firebase dimatikan, di port 8765. `http://localhost:8765/seed.html` isi trip contoh "Sungai Congkak Weekend" (10 camper + 7 trip lepas dah check in) dan log masuk sebagai Siti; `?as=aina` untuk Aina (phone kedua, Wi-Fi sama). Fail trip contoh dalam `demo/`; bila ubah app, demo ikut bila `./demo.sh` dijalankan semula.
+- App belum dikongsi: buat masa ni cuma tuan app (dan isteri) guna, jadi boleh ubah bebas sampai siap.
 - Setiap release: jalankan `./bump.sh` (naikkan `VERSION` dalam `sw.js` dan semua `?v=` dalam `index.html` serentak), commit, push ke `main`. Pages update dalam 1–2 minit. Jangan ubah nombor tu dengan tangan: `app.js`, `db.js` dan `i18n.js` dimuat dengan `?v=` yang sama supaya fail lama dan baru tak bercampur.
 - Jangan buang elemen dari `index.html` yang `app.js` versi lepas guna terus (`$('id').addEventListener`) tanpa semak: telefon dengan service worker lama mungkin masih jalankan `app.js` lama dengan page baru sekali. Sorokkan (`hidden`) dulu.

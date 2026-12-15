@@ -62,5 +62,21 @@ Bila ubah fail, jalankan `./bump.sh` sebelum commit. Ia naikkan `VERSION` dalam 
 python3 -m http.server 8000
 ```
 
-Untuk mod demo (tanpa Firebase, login olok-olok "Demo 1", "Demo 2"…), kosongkan `apiKey` dalam `config.js` secara lokal. Jangan commit perubahan tu.
-Kemudian buka http://localhost:8000
+Kemudian buka http://localhost:8000 (guna Firebase sebenar).
+
+### Demo (tanpa Firebase)
+
+```
+./demo.sh
+```
+
+Buka http://localhost:8765/seed.html: trip contoh "Sungai Congkak Weekend" dengan 10 camper, dan anda log masuk sebagai Siti. Phone di Wi-Fi yang sama boleh guna alamat yang skrip tu cetak (tambah `?as=aina` untuk orang kedua). Data demo cuma disimpan dalam browser masing-masing.
+
+## Sambung kerja di komputer lain
+
+```
+git clone https://github.com/oimirza/jom-camping.git
+cd jom-camping
+```
+
+Perlu `git` dan `python3`. Untuk push, log masuk GitHub sekali (contohnya `gh auth login`). Firebase console dibuka dengan akaun Google yang sama, tiada setup lain.

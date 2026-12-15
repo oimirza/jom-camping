@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jom Camping demo</title></head>
+<body style="font-family:system-ui;padding:24px">Setting up the demo trip…
+<script>
+(async () => {
+  // demo only: sign in as Siti on this device, give her a profile, then fill in the full trip
+  let u = JSON.parse(localStorage.getItem('camp.devuser') || 'null');
+  if (!u) { u = { uid: 'devphone01', name: 'Siti', photo: '' }; localStorage.setItem('camp.devuser', JSON.stringify(u)); }
+  const m = JSON.parse(localStorage.getItem('camp.ldb') || '{}');
+  if (!m['profiles/' + u.uid]) {
+    m['profiles/' + u.uid] = { name: u.name, photo: '', usePhoto: false, photoMode: 'none', named: true, show: [], ts: Date.now() };
+    localStorage.setItem('camp.ldb', JSON.stringify(m));
+  }
+  eval(await (await fetch('seed-demo.js', { cache: 'reload' })).text());
+  // ?as=aina: sign this phone in as Aina, a crewmate in the same demo trip
+  if (new URLSearchParams(location.search).get('as') === 'aina') {
+    const d = JSON.parse(localStorage.getItem('camp.ldb'));
+    const a = { uid: 'devaina02', name: 'Aina', photo: '' };
+    d['profiles/' + a.uid] = Object.assign({ name: 'Aina', photo: '', usePhoto: false, photoMode: 'none', named: true, show: [] }, d['profiles/' + a.uid] || {}, { named: true, ts: Date.now() });
+    d['profiles/' + a.uid + '/trips/SGCK26'] = { ts: Date.now() };
+    localStorage.setItem('camp.ldb', JSON.stringify(d));
+    localStorage.setItem('camp.devuser', JSON.stringify(a));
+  }
+  location.replace('./#trip-SGCK26');
+})();
+</script></body></html>
